@@ -1,6 +1,6 @@
 # Formulae Magicae
 
-![Formulae Magicae — Ars Automata](assets/formulae-magicae-cover.png)
+![Formulae Magicae — Ars Automata, with five engraved lunar phases on ivory paper](assets/formulae-magicae-cover.png)
 
 > **Ars Automata** — a grimoire of small, practical spells for software agents.
 
