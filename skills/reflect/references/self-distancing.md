@@ -8,4 +8,4 @@
 
 **Fits poorly when.** Acute grief or trauma, where the person needs to feel and be heard; or when distance would replace a repair conversation that still has to happen.
 
-**Evidence.** Studied, mostly in lab experiments: Kross, Ayduk & Mischel 2005 (recalling an anger episode from a distance lowered negative affect, still visible a week later); Ayduk & Kross 2010 review. Reported effects of third-person self-talk on performance were not verified here.
+**Evidence.** Studied, mostly in lab experiments: Kross, Ayduk & Mischel 2005 (recalling an anger episode from a distance lowered negative affect; persistence over later days is reported but not verified here); Ayduk & Kross 2010 review. Reported effects of third-person self-talk on performance were not verified here.

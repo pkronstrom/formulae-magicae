@@ -16,7 +16,7 @@
 
 **Fits poorly when.** A story is matched to an archetype with no loop evidence (confirmation bias). One archetype is forced where several overlap. The label is used to win an argument.
 
-**Evidence.** practitioner-documented — Senge and Kim (Systems Thinker guides), an SEI report; little validation that diagnosis improves decisions. Only the commons pattern has field research (Ostrom; not verified here).
+**Evidence.** practitioner-documented — Senge and Kim (Systems Thinker guides), an SEI report; little validation that diagnosis improves decisions. The catalog cites Ostrom's field research for the commons pattern; not verified here.
 
 **Diagram.**
 ```text

@@ -32,6 +32,10 @@ These are translated from or inspired by the software development and acquisitio
 - **Firefighting.** Pulling people from prevention or the next release resolves today's emergency but may create the next one. Compare prevention time and incident arrival after the expected lag. Check whether a common demand shock could explain both.
 - **Happy-path testing.** Trimming edge-case coverage appears to save time, but late defect discovery increases rework and schedule pressure. Check defect types and discovery stage before proposing a small coverage investment.
 
+**Evidence.** practitioner-documented; each recipe is a hypothesis to test, not a validated diagnosis.
+
+**Diagram.** none (a catalog, not one method; see `archetypes.md`).
+
 ## Sources
 
 - [Kim and Anderson, Systems Archetype Basics](https://thesystemsthinker.com/wp-content/uploads/2016/03/Systems-Archetypes-Basics-WB002E.pdf)

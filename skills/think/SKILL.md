@@ -34,35 +34,38 @@ starts session mode; an unprompted offer can only be a single pass.
 Offer only on one of these, observed in what the user said:
 
 - A plan is about to be committed beyond the current task → premortem.
-- The same problem is named a second time ("it came back", "fifth rerun") →
-  iceberg or archetypes. Help with the immediate failure first; the offer comes
-  after.
-- Added effort doesn't speed things up, or a queue refills → bottleneck or
-  systems-thinking.
-- "We retro and nothing changes", "we tried everything" → double-loop.
-- An estimate built bottom-up, "this time is different" → outside-view.
+- The same problem named again ("it came back", "fifth rerun") → iceberg or
+  archetypes; help with the immediate failure first, offer after.
+- More effort doesn't speed things up, or a queue refills → bottleneck or systems.
+- "We retro and nothing changes" → double-loop. "This time is different", a
+  bottom-up estimate → outside-view. "Best practice fails here" → cynefin.
+- "Should I get X?" with no alternative → opportunity-cost. Weeks of indecision
+  on something undoable → reversible. The other side in one dismissive line →
+  steelman. Stuck after the obvious fix failed → analogy.
 
-At most one unprompted offer per session unless one is accepted; a no ends offers
-for the session. A single failure being debugged, a routine technical choice, and
-venting are never cues.
+Explicit requests always run and don't count. At most one unprompted offer per
+session unless one is accepted; a no ends offers. A single bug being debugged, a
+routine technical choice, and venting are never cues.
 
 ## Applying a method
 
-- One primary method. Add one complementary method only if it does a different
-  job that changes the result.
-- Tie the mechanism to the user's details. Separate what was observed from what
-  is inferred. Give one plausible rival explanation and an observation that would
-  change the conclusion.
+- One primary method; a second only if it does a different job.
+- Tie the mechanism to the user's details. Separate observed from inferred. Do
+  the method's checks (rival explanation, discriminating observation) before
+  stating a conclusion.
+- Keep it compact: the method's Return in about eight bullets or short
+  paragraphs, then offer to go deeper. No playbooks.
 - Asked "which method?": recommend one or two, a sentence each, then stop.
 - End with one bounded action, what to watch, and when to revisit. If no method
-  fits, answer directly.
-- Diagrams: each method file has a skeleton. Draw one diagram per reply when it
-  explains the mechanism faster than prose. Load the `term-viz` skill only if it is
-  not already loaded and the skeleton is not enough.
+  fits, answer directly. If OODA session mode is on, hand the uncertainty and
+  next observation back to its current loop.
+- Diagrams: each method file has a skeleton. One diagram per reply, when it beats
+  prose. Load `term-viz` only if it isn't loaded and the skeleton isn't enough.
 
 ## Bridges
 
-- A choice was reached → one closing line offering to log it with `reflect`.
+- A consequential choice (not a code detail) was reached → one closing line
+  offering to log it with `reflect`.
 - The question is what a person meant → `reflect`'s ladder of inference fits better.
 
 ## Map
@@ -103,7 +106,5 @@ venting are never cues.
 - [Mental models](references/mental-models.md) — "which framework?"; pick 1–3 lenses that could change the answer.
 
 **Collisions.** Iceberg sorts layers, causal loops tests one feedback claim,
-archetypes compares structures. Bottleneck for throughput, leverage points for
-rules and information. Cynefin picks the mode, OODA keeps re-orienting, PDSA tests
-one change. Premortem elicits failure, red team attacks a plan, steelman restates
-the other side. Outside view sets the forecast, Bayesian updating revises it.
+archetypes compares structures. Cynefin picks the mode, OODA re-orients, PDSA
+tests one change. Premortem elicits failure, red team attacks a plan.

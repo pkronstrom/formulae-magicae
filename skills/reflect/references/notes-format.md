@@ -4,7 +4,7 @@ Where `reflect` writes, what it writes, and what it never touches. Every routine
 
 ## Who may write
 
-- Invoking a routine (`/reflect day`, `/reflect debrief …`, or asking for it in plain words) is consent to save that routine's entry. The reply says where it was saved.
+- Invoking a routine (`/reflect day`, `/reflect debrief …`, or asking for it in plain words) is consent to save that routine's entry. The reply says where it was saved. Exception: `patterns` saves nothing unless asked, because it reads other entries and has no entry type of its own.
 - A method run through `reflect` saves only when the user asks. A saved method note is one day entry (format below).
 - The decision-log offer writes only after a yes.
 - Nothing else writes to the vault. A user reflecting in conversation is not a request to save.
@@ -83,7 +83,7 @@ previous: "[[2026-12-08 Debrief - Mentoring group 1]]"   # debrief in a series
 
 | Type | Headings |
 |---|---|
-| decision | Decision (choice or open; options including the status quo; rationale; tipping assumption), Prediction (observable outcome; user's confidence if given), then `Review YYYY-MM-DD` when reviewed |
+| decision | Decision (owner; choice or open; options including the status quo; rationale; tipping assumption), Prediction (observable outcome; how it will be decided; main uncertainty; user's confidence if given), then `Review YYYY-MM-DD` when reviewed |
 | debrief | Intended, Happened, Repeat, Surprise, One change (with how to tell whether it helped) |
 | week | Due, Active, Waiting, Parked, Restart notes; Noticed only if answered |
 

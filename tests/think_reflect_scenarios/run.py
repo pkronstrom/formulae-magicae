@@ -308,7 +308,7 @@ def routing_report(results: list[dict]) -> str:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", required=True, type=Path)
-    ap.add_argument("--arm", choices=["functional", "routing"], default="functional")
+    ap.add_argument("--arm", choices=["functional", "coverage", "routing"], default="functional")
     ap.add_argument("--host", choices=["claude", "codex"], default="claude")
     ap.add_argument("--model", default="sonnet")
     ap.add_argument("--only", nargs="*")
@@ -320,8 +320,8 @@ def main():
     data = yaml.safe_load((HERE / "scenarios.yaml").read_text(encoding="utf-8"))
     args.out.mkdir(parents=True, exist_ok=True)
 
-    if args.arm == "functional":
-        scns = [s for s in data["functional"] if not args.only or s["id"] in args.only]
+    if args.arm in ("functional", "coverage"):
+        scns = [s for s in data[args.arm] if not args.only or s["id"] in args.only]
         with cf.ThreadPoolExecutor(args.jobs) as pool:
             futs = [pool.submit(run_functional, s, args.host, args.model, args.baseline, args.out)
                     for s in scns]

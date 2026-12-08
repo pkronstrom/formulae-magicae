@@ -13,7 +13,7 @@
 
 **Return.** The candidate constraint, the evidence that tests it, the experiment from step 5, and the sign that the constraint has moved.
 
-**Example.** Microsoft's IT sustaining-engineering team had a lead time of about 155 days. By its Kanban University summary, lead time fell to about 12 days, mainly from limiting work in progress and changing policies, not from automation. The figures are promotional; the original paper was not read.
+**Example.** A team writes features quickly, but pull requests wait days for review and releases ship monthly. Completed work is limited by review, so more developers would only lengthen that queue. Protect reviewer time, cap work in progress at the review step, and watch release lead time. (Illustrative; the often-cited Microsoft XIT figures come from a promotional summary and were not verified.)
 
 **Fits poorly when.** Effort goes into a non-bottleneck. The five steps are run as a one-time waterfall in fast-changing work. The work has no steady flow (a one-off project).
 

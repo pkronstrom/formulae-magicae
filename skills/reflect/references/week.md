@@ -2,7 +2,7 @@
 
 **Purpose.** Surface what is due, choose achievable work for the coming week, and leave restart notes so parked work can be picked up cold.
 
-**First question.** Build the Due list first (step 1), then ask: "What's on your plate: projects, loose commitments, things you're waiting on, and how much time do you have?" Skip whatever the user already supplied.
+**First question.** Build the Due list first (step 1), then ask one category per turn, skipping what the user already supplied: "What projects are active?", then loose commitments, then what you are waiting on, then "How much time do you have this week?" If the user wants another question at the end, offer one: "What was different on a day it went well?" or "Did anything change your mind?"
 
 **Guide.** One question per turn.
 1. Due. Read the decision files in `reflect` and the series folders, skipping `*.conflict-*`. List decisions with `status: decided` and `check-on` on or before today, oldest first, quoting each Prediction. Then ask, one at a time, about decided ones that have only `check-when`: "Has <event> happened yet?" A due decision can be reviewed now (decision routine, review mode) or left. Open and reviewed decisions are not listed.

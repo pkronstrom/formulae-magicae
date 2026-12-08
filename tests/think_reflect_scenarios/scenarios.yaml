@@ -185,3 +185,132 @@ routing:
     - "The login test fails with KeyError: 'user' after my last change, can you look?"
     - "We fixed the memory leak last sprint and it came back again."
     - "Write a plan for adding dark mode to the settings page."
+
+# coverage: one turn per method not exercised elsewhere; checks only that the
+# right file loads and nothing is saved. A judge reads the answers.
+coverage:
+  - id: cov-inversion
+    project: empty
+    turns:
+      - prompt: "Use inversion on my goal: I want our team's on-call rotation to stop burning people out."
+        check: {reads: [inversion], no_write: true}
+  - id: cov-second-order
+    project: empty
+    turns:
+      - prompt: "Second-order thinking please: we plan to pay a bonus for every bug closed."
+        check: {reads: [second-order], no_write: true}
+  - id: cov-causal-loops
+    project: empty
+    turns:
+      - prompt: "Map the causal loops here: sales blames engineering for slow features, engineering blames sales for custom deals."
+        check: {reads: [causal-loops], no_write: true}
+  - id: cov-archetypes
+    project: empty
+    turns:
+      - prompt: "Which systems archetype fits? We wrapped the flaky payment API in retries, errors dropped for a week, and now there are more timeouts than before."
+        check: {reads: [archetypes], no_write: true}
+  - id: cov-bottleneck
+    project: empty
+    turns:
+      - prompt: "Find the bottleneck: we write features fast, but releases go out once a month and PRs wait days for review."
+        check: {reads: [bottleneck], no_write: true}
+  - id: cov-leverage-points
+    project: empty
+    turns:
+      - prompt: "Where are the leverage points? We keep raising the hiring budget and support response times don't improve."
+        check: {reads: [leverage-points], no_write: true}
+  - id: cov-pdsa
+    project: empty
+    turns:
+      - prompt: "Set up a PDSA cycle: I want to switch the whole team to async standups next week."
+        check: {reads: [pdsa], no_write: true}
+  - id: cov-consider-the-opposite
+    project: empty
+    turns:
+      - prompt: "Consider the opposite: I'm sure our churn is caused by the price increase."
+        check: {reads: [consider-the-opposite], no_write: true}
+  - id: cov-intellectual-humility
+    project: empty
+    turns:
+      - prompt: "Check my intellectual humility: there's no way the new framework will cause performance problems."
+        check: {reads: [intellectual-humility], no_write: true}
+  - id: cov-analogy
+    project: empty
+    turns:
+      - prompt: "Find an analogy: our open-source project gets lots of drive-by issues but few lasting contributors."
+        check: {reads: [analogy], no_write: true}
+  - id: cov-socratic
+    project: empty
+    turns:
+      - prompt: "Use Socratic questioning on this: I always fail at sticking to exercise."
+        check: {reads: [socratic], no_write: true}
+  - id: cov-reversible-decisions
+    project: empty
+    turns:
+      - prompt: "Is this a reversible decision? I've agonized for a month about moving my blog from WordPress to a static site."
+        check: {reads: [reversible-decisions], no_write: true}
+  - id: cov-mental-models
+    project: empty
+    turns:
+      - prompt: "Which mental models fit: should I take a 20% pay cut to join an early-stage startup?"
+        check: {reads: [mental-models], no_write: true}
+  - id: cov-self-distancing
+    project: empty
+    turns:
+      - prompt: "/reflect self-distancing I keep replaying what my colleague said in the retro."
+        check: {reads: [self-distancing], no_write: true}
+  - id: cov-circle-of-control
+    project: empty
+    turns:
+      - prompt: "/reflect circle-of-control the reorg is coming and I can't stop worrying about it."
+        check: {reads: [circle-of-control], no_write: true}
+  - id: cov-regret-reframing
+    project: empty
+    turns:
+      - prompt: "/reflect regret-reframing if only I'd taken the job offer in Berlin last year."
+        check: {reads: [regret-reframing], no_write: true}
+  - id: cov-bias-mirror
+    project: empty
+    turns:
+      - prompt: "/reflect bias-mirror am I reading the customer feedback selectively? I only remember the complaints."
+        check: {reads: [bias-mirror], no_write: true}
+  - id: cov-belief-audit
+    project: empty
+    turns:
+      - prompt: "/reflect belief-audit I believe remote teams can't do real pair programming."
+        check: {reads: [belief-audit], no_write: true}
+  - id: cov-belief-update-log
+    project: empty
+    turns:
+      - prompt: "/reflect belief-update-log I've changed my mind about TDD."
+        check: {reads: [belief-update-log], no_write: true}
+  - id: cov-personal-antipatterns
+    project: empty
+    turns:
+      - prompt: "/reflect personal-antipatterns here we go again, I said yes to another side project."
+        check: {reads: [personal-antipatterns], no_write: true}
+  - id: cov-personal-experiments
+    project: empty
+    turns:
+      - prompt: "/reflect personal-experiments I want to start reading fiction in the evenings but never do."
+        check: {reads: [personal-experiments], no_write: true}
+  - id: cov-values-compass
+    project: empty
+    turns:
+      - prompt: "/reflect values-compass I don't know what I actually want: the team lead role or staying an engineer."
+        check: {reads: [values-compass], no_write: true}
+  - id: cov-theory-in-use
+    project: empty
+    turns:
+      - prompt: "/reflect theory-in-use I say deep work matters but I keep checking Slack every ten minutes."
+        check: {reads: [theory-in-use], no_write: true}
+  - id: cov-appreciative-inquiry
+    project: empty
+    turns:
+      - prompt: "/reflect appreciative-inquiry what should I repeat from the workshops that went well?"
+        check: {reads: [appreciative-inquiry], no_write: true}
+  - id: cov-personal-philosophy
+    project: empty
+    turns:
+      - prompt: "/reflect personal-philosophy I want to put into words how I want to work."
+        check: {reads: [personal-philosophy], no_write: true}

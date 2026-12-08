@@ -10,7 +10,7 @@
 3. Explain why the rule made sense and what it still protects. Separate a bad rule from poor execution, changed constraints or a one-off. Offer a competing rule that keeps the legitimate concern.
 4. Turn the revised rule into one different decision. Propose a limited test with an outcome measure, a guardrail for what the old rule protected, and a review trigger. Keep the old rule if the evidence supports it.
 
-**Return.** Observed result → current action and rule → single-loop improvement → candidate revised rule → what would change your mind.
+**Return.** Observed result → current action and rule → single-loop improvement → candidate revised rule → what would change your mind. Use a compact reflection or conversation instead when that fits better than a report.
 
 **Example.** Review queues keep growing. Reminding approvers is single-loop under "every change needs the same sign-off." Try "review intensity matches change risk" for one class of low-risk change, tracking wait time and escaped defects, with a rollback rule.
 
