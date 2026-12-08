@@ -37,3 +37,10 @@ License; the upstream license reference is retained in the template source.
 Some skills drive independently installed open-source tools, including croc,
 ntfy, yt-dlp, ffmpeg, Kokoro, and OpenSpec. Those tools are not bundled here and
 remain under their respective licenses.
+
+## claudemd-bootstrap backup
+
+`skills/claudemd-bootstrap/karpathy-CLAUDE.md` is an offline copy of `CLAUDE.md`
+from [multica-ai/andrej-karpathy-skills](https://github.com/multica-ai/andrej-karpathy-skills),
+which publishes no license. It is not covered by this repository's MIT license;
+the skill fetches the upstream copy first and uses the backup only offline.

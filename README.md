@@ -43,6 +43,12 @@ around that one source tree; they do not fork the skills.
 | [`coordinate`](skills/coordinate/) | `/coordinate codex`: pair a live Claude Code session with a live Codex session in another tmux pane; messages are pasted into the peer's TUI and replies come back the same way. | `tmux`, `python3`; optional `workmux` |
 | [`gadgetforge`](skills/gadgetforge/) | Design a physical electronic gadget with an agent: brief, parts and cost, schematic and PCB, enclosure, firmware handoff and manufacturing files, with an offline review board. | `python3`; KiCad, PCB routers and enclosure CAD as each phase needs them |
 | [`gadgetforge-firmware`](skills/gadgetforge-firmware/) | Write, build and test firmware in Docker from a Gadgetforge hardware handoff for one board revision. | Docker; `gadgetforge` for the handoff |
+| [`grill-singlefile`](skills/grill-singlefile/) | Grilling interview to exhaustion, packaged as one self-contained HTML file the user answers async. | A browser |
+| [`grill-docs-singlefile`](skills/grill-docs-singlefile/) | Like `grill-singlefile`, but also writes a `CONTEXT.md` glossary and ADRs from the answers. | A browser |
+| [`bell`](skills/bell/) | Toggle an end-of-work ping for the session, or ping on a custom watch condition; optional voice narration. | Optional `tts` |
+| [`claudemd-bootstrap`](skills/claudemd-bootstrap/) | Drop Karpathy's behavioral-guidelines `CLAUDE.md` into a project or the global config, upstream first, bundled backup offline. Never overwrites. | `curl` |
+| [`agent-team`](skills/agent-team/) | Lead-session playbook for an agent team: one Opus lead, up to three Sonnet implementers and a Sonnet reviewer running `/rev3`, for a plan or OpenSpec change. Started by the `/agent-team` command. | Claude Code agent teams; `rev` |
+| [`agent-team-openspec`](skills/agent-team-openspec/) | The same team, specialised for one OpenSpec change. Started by `/agent-team-openspec`. | Claude Code agent teams; OpenSpec; `rev` |
 
 The agent-command suite is also included:
 
