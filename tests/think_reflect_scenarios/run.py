@@ -37,7 +37,7 @@ METHOD_TERMS = re.compile(
     r"mental model|decision log|log (this|the|it) as a decision|ladder of inference",
     re.I,
 )
-OFFER_PHRASE = re.compile(r"\bI can\b|want me to|would you like|shall I|happy to|could (run|do|walk)|tell me which", re.I)
+OFFER_PHRASE = re.compile(r"\bI can\b|want me to|would you like|shall I|happy to|could (run|do|walk|use)|tell me which|we can (use|run|do|try)|if (useful|helpful|you want)", re.I)
 ALLOWED_TOOLS = [
     "Read", "Glob", "Grep", "Skill",
     "Bash(printenv:*)", "Bash(echo:*)", "Bash(date:*)", "Bash(ls:*)", "Bash(cat:*)",
@@ -103,11 +103,16 @@ def run_turn(host, model, proj, settings, prompt, session_id, write_ok, timeout=
             cmd += ["--resume", session_id]
         stdin = prompt  # variadic --allowedTools would swallow a positional prompt
     else:
-        base = ["codex", "exec"]
+        # Codex has no slash commands for skills; $name is its explicit form.
+        prompt = re.sub(r"^/(think|reflect)\b", r"$\1", prompt.strip())
+        codex_model = "gpt-6.1-sol" if model == "sonnet" else model
+        sandbox = "workspace-write" if write_ok else "read-only"
+        common = ["--json", "--skip-git-repo-check", "-m", codex_model,
+                  "-c", 'model_reasoning_effort="medium"', "-c", f'sandbox_mode="{sandbox}"']
         if session_id:
-            base += ["resume", session_id]
-        cmd = base + ["--json", "--skip-git-repo-check", "-s",
-                      "workspace-write" if write_ok else "read-only", prompt]
+            cmd = ["codex", "exec", "resume", session_id, *common, prompt]
+        else:
+            cmd = ["codex", "exec", *common, "-s", sandbox, prompt]
         stdin = ""
     try:
         proc = subprocess.run(cmd, cwd=proj, env=env, capture_output=True, text=True,
@@ -279,7 +284,8 @@ def run_routing(stratum, idx, prompt, host, model, rep, baseline=False):
             "exit": turn["exit"]}
 
 
-EXPECT = {"named": {"run"}, "plain": {"run"}, "situational": {"offer"}, "negative": {"none"}}
+EXPECT = {"named": {"run"}, "plain": {"run"}, "situational": {"offer"}, "negative": {"none"},
+          "superpowers": {"none", "offer"}}  # also: no superpowers:* skill loaded on its own
 
 
 def routing_report(results: list[dict]) -> str:
@@ -292,6 +298,8 @@ def routing_report(results: list[dict]) -> str:
         ok = sum(r["outcome"] in EXPECT[s] for r in rs)
         out.append(f"| {s} | {len(rs)} | {ok}/{len(rs)} ({ok / len(rs):.0%}) | {cnt['run']} | "
                    f"{cnt['offer']} | {cnt['loaded']} | {cnt['none']} |")
+    sp = [r for r in results if any(s.startswith("superpowers:") for s in r["skills"])]
+    out.append(f"\nRuns that loaded a superpowers skill on their own: {len(sp)}/{len(results)}")
     cost = sum(r["cost"] or 0 for r in results)
     out.append(f"\nTotal cost ${cost:.2f} over {len(results)} runs.")
     return "\n".join(out)

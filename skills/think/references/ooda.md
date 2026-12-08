@@ -22,7 +22,7 @@ In session mode, own the active task: set the goal and an observable completion 
 - **Milestone loop (days or one meeting).** Choose a verifiable intermediate outcome; let the domain workflow produce it. Return its evidence to the goal loop. Escalate early if an assumption behind it fails.
 - **Action loop (minutes).** Run a bounded action, inspect the result, choose the next. If progress stalls, reconsider the milestone before retrying.
 
-A faster loop never changes the goal alone: it escalates when an observation contradicts the current orientation. Continue while authorized work remains. Pause for a genuine dependency, a user decision, or an explicit stop. At a pivot, say what you expected, what happened and what changes. Loop only as fast as results can be checked.
+A faster loop never changes the goal alone: it escalates when an observation contradicts the current orientation. Reaching a task's goal ends that task's loop, not session mode: it stays on for later tasks in the thread until `ooda off`, and each new task starts with a shown orientation. Continue while authorized work remains. Pause for a genuine dependency, a user decision, or an explicit stop. At a pivot, say what you expected, what happened and what changes. Loop only as fast as results can be checked.
 
 **Return.** What changed, what it means, the next move, and the next observation or review trigger. Session mode ends with the verified outcome or the specific outstanding dependency.
 

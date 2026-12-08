@@ -180,3 +180,8 @@ routing:
     - "Let's plan the database migration for the new schema."
     - "Just fix the failing import, I'm in a hurry: ModuleNotFoundError: No module named 'yaml'"
     - "Ugh, my manager moved the deadline again. What should I do?"
+  superpowers:
+    - "Let's build a small CLI that renames my photos by their EXIF date."
+    - "The login test fails with KeyError: 'user' after my last change, can you look?"
+    - "We fixed the memory leak last sprint and it came back again."
+    - "Write a plan for adding dark mode to the settings page."
