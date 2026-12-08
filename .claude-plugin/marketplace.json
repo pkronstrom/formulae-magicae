@@ -56,6 +56,18 @@
       "version": "1.0.0"
     },
     {
+      "name": "think",
+      "source": "./skills/think",
+      "description": "Pick and apply one of 27 thinking methods to a problem; offers before it runs.",
+      "version": "1.0.0"
+    },
+    {
+      "name": "reflect",
+      "source": "./skills/reflect",
+      "description": "Journal, debrief, log decisions and run weekly reviews into an Obsidian vault.",
+      "version": "1.0.0"
+    },
+    {
       "name": "transcribe-media",
       "source": "./skills/transcribe-media",
       "description": "Turn video or audio into transcripts, key frames, and contact sheets.",

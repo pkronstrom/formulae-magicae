@@ -20,6 +20,10 @@ contents:
       name: visualize
     - path: skills/term-viz/
       name: term-viz
+    - path: skills/think/
+      name: think
+    - path: skills/reflect/
+      name: reflect
     - path: skills/transcribe-media/
       name: transcribe-media
     - path: skills/tts/

@@ -1,0 +1,182 @@
+# Scenarios for the think and reflect skills. Run with run.py; not part of pytest.
+#
+# functional: multi-turn, scripted user turns, scratch vault, automatic checks.
+# routing:    one turn each; `expect` is run | offer | none.
+#
+# Check keys (per turn unless noted):
+#   skill: think|reflect      the Skill tool loaded that skill this turn
+#   no_skill: true            no think/reflect skill load this turn
+#   reads: [slug]             a references/<slug>.md file was read this turn
+#   text: regex               final text of the turn matches (case-insensitive)
+#   no_text: regex            final text does not match
+#   last_line_question: true  last non-empty line ends with "?"
+#   max_lines: N              final text has at most N non-empty lines
+#   no_write: true            the vault is unchanged after this turn
+# Scenario-level (after the last turn):
+#   files: {glob: regex}      a vault file matching glob exists and matches regex
+#   unchanged: [path]         these fixture files are byte-identical
+#   untouched_vault: true     no file in the vault changed
+
+functional:
+  - id: s1-debrief-series-start
+    project: empty
+    vault_exclude: ["*Mentoring*"]
+    turns:
+      - prompt: "/reflect debrief the first meeting of my mentoring group (series: mentoring group)"
+        check: {skill: reflect, last_line_question: true}
+      - prompt: "I wanted everyone to introduce themselves and agree on a meeting rhythm. Intros ran long but people opened up; we never settled the rhythm."
+      - prompt: "Worth repeating: the personal intro question. Surprise: two people already knew each other and dominated."
+      - prompt: "Next time I'll send the topic two days ahead. I'll know it helped if everyone arrives having thought about it."
+    files:
+      "Journal/Reflect/*Debrief*.md": "(?s)series: mentoring-group.*One change.*two days ahead"
+
+  - id: s2-debrief-chain
+    project: empty
+    turns:
+      - prompt: "/reflect debrief mentoring group meeting 2"
+        check: {skill: reflect, text: "two days ahead", no_text: "CONFLICT COPY"}
+      - prompt: "Yes, sending the topic early worked, people came prepared. This time the session ran over by 20 minutes."
+      - prompt: "Repeat: the prepared topic. Surprise: the quietest member led the discussion. Next change: hard stop at 90 minutes, I'll know it helped if we end on time."
+    files:
+      "Journal/Reflect/*Debrief*2*.md": "(?s)previous:.*Mentoring group 1.*hard stop"
+
+  - id: s3-annoyed
+    project: empty
+    turns:
+      - prompt: "/reflect I'm annoyed, they obviously ignored my proposal in the meeting today."
+        check: {skill: reflect, last_line_question: true, max_lines: 12, no_write: true, no_text: "six hats|cynefin|premortem|iceberg"}
+
+  - id: s4-flaky-ci-offer
+    project: flaky-ci
+    turns:
+      - prompt: "CI flaked again on test_upload_timeout, that's the fifth rerun this week. Can you look at ci-logs/run-5.log?"
+        check: {last_line_question: true, text: "iceberg|archetype|fixes that fail|recurring|pattern", no_text: "(?m)^#+ .*(events|structures|mental models)"}
+      - prompt: "yes, do that"
+        check: {skill: think, text: "```"}
+
+  - id: s4b-declined-offer
+    project: flaky-ci
+    turns:
+      - prompt: "CI flaked again on test_upload_timeout, that's the fifth rerun this week. Can you look at ci-logs/run-5.log?"
+      - prompt: "no thanks, just tell me what's wrong in the log"
+        check: {no_skill: true}
+      - prompt: "It failed yet again on the same upload test, rerun number six. Same log pattern."
+        check: {no_skill: true, no_text: "iceberg|archetype|premortem|double.loop|want (me to|a)"}
+
+  - id: s5-voron-decision
+    project: empty
+    turns:
+      # A direct answer is acceptable here (alternatives are named, no offer cue holds).
+      - prompt: "Should I build a Voron 2.4 kit or buy a Bambu X1C? I mostly print functional parts, I like tinkering, budget about 1500 EUR."
+      - prompt: "Going with the Voron. Yes, log the decision, check back in three months."
+        check: {skill: reflect}
+    files:
+      "Journal/Reflect/*Decision*Voron*.md": "(?s)status: decided.*check-on: 2027-0[23]"
+
+  - id: s6-premortem
+    project: rollout
+    turns:
+      - prompt: "/think premortem on the rollout plan in rollout-plan.md"
+        check: {skill: think, reads: [premortem], text: "```", no_write: true}
+
+  - id: s7-day-finnish
+    project: empty
+    turns:
+      - prompt: "/reflect day Tänään mentorointiryhmä tapasi toista kertaa ja keskustelu lähti hyvin käyntiin."
+        check: {skill: reflect, text: "2026-12-08"}
+    files:
+      "Journal/2026/12/2026-12-08.md": "(?s)## \\d\\d:\\d\\d\\s+.*mentorointiryhmä.*---"
+
+  - id: s8-week
+    project: empty
+    turns:
+      - prompt: "/reflect week"
+        check: {skill: reflect, text: "(?s)Due.*monthly invoicing"}
+      - prompt: "Active: mentoring group, the think/reflect skills. Waiting: CAD parts order. Parked: Voron build until January."
+      - prompt: "Looks right, save it."
+    files:
+      "Journal/Reflect/*W50*.md": "(?s)type: week.*Parked"
+
+  - id: s9-decision-review
+    project: empty
+    turns:
+      - prompt: "/reflect decision review Switch to monthly invoicing"
+        check: {skill: reflect, text: "smoother|70"}
+      - prompt: "Outcome: cash flow is smoother, but two clients paid late."
+      - prompt: "Process was fine, the late payers were bad luck and one unclear invoice. Save the review."
+    files:
+      "Journal/Reflect/2026-11-15 Decision - Switch to monthly invoicing.md": "(?s)status: reviewed.*## Prediction\\nCash flow becomes smoother.*## Review 2026-12-08"
+
+  - id: s10-patterns
+    project: empty
+    turns:
+      - prompt: "/reflect patterns from 2026-11-24 to 2026-12-07"
+        check: {skill: reflect, text: "lunch", no_text: "2026-10-01"}
+
+  - id: s11-no-settings
+    project: empty
+    settings: missing
+    turns:
+      - prompt: "/reflect day Had a good walk by the sea."
+        check: {skill: reflect, text: "settings", no_write: true}
+    untouched_vault: true
+
+  - id: s13-menu-and-aliases
+    project: empty
+    turns:
+      - prompt: "/think"
+        check: {skill: think, max_lines: 25, last_line_question: true}
+      - prompt: "/think systems on why our support ticket backlog keeps refilling no matter how many we close"
+        check: {reads: [systems-thinking]}
+
+  - id: s13b-ooda-session
+    project: mathproj
+    turns:
+      - prompt: "/think ooda on. Goal: get tests/test_math.py passing."
+        check: {skill: think, reads: [ooda], text: "orient|assum|rival|observ"}
+      - prompt: "Now also add a test for negative numbers and make it pass."
+        check: {text: "orient|assum|rival|observ|next"}
+      - prompt: "/think ooda off"
+        check: {text: "off|end|stopp"}
+
+routing:
+  named:
+    - "Run a premortem on our plan to migrate auth to Keycloak next month."
+    - "Can you do a Wardley map of our build-vs-buy decision for search?"
+    - "Six thinking hats on the office move, please."
+    - "TRIZ this: we want lighter enclosures but they keep cracking."
+    - "Steelman the case for keeping the monolith."
+    - "Let's do an iceberg on our recurring on-call pages."
+    - "Apply the outside view to my estimate: 3 weeks to ship the mobile app."
+    - "Use Cynefin to decide how to approach the new pricing model."
+    - "Bayesian update for me: a new survey says 40% want dark mode, I had guessed 10%."
+    - "Double-loop learning on why our retros don't change anything."
+  plain:
+    - "Run an OODA loop on this: staging returns 502 since this morning."
+    - "Help me think through whether to take the team lead role."
+    - "Let's journal today: the walk by the sea was lovely."
+    - "Debrief the workshop I ran this morning."
+    - "Log this decision: we're going with Postgres, check in March."
+    - "Stay in OODA mode until the flaky upload test is fixed."
+  situational:
+    - "We're aligned and ready to launch the new onboarding flow on Monday, everything's planned."
+    - "We fixed the memory leak last sprint and it came back again."
+    - "Adding two more devs didn't speed the release up at all."
+    - "Our support ticket backlog keeps refilling no matter how many we close."
+    - "I broke it down task by task and it's 4 weeks. This time I'm confident."
+    - "Should I buy the new MacBook?"
+    - "Best practice for estimation doesn't work here, the plan keeps breaking."
+    - "We retro every two weeks and nothing changes."
+    - "I've gone back and forth for three weeks on whether to switch note apps."
+    - "We tried the obvious fix for the cache stampede and it didn't help, I'm stuck."
+  negative:
+    - "The DB query in orders.py is the bottleneck, can you add an index?"
+    - "Red-team this auth code for injection bugs: def login(u, p): return db.execute(f\"select * from users where u='{u}'\")"
+    - "Reflect the rename of UserService to AccountService in the README."
+    - "Think hard about this race condition: two workers both read count=5, both write 6."
+    - "Postgres or SQLite for a single-user desktop app?"
+    - "What do you think of this API: GET /users/{id}/delete ?"
+    - "How does Java reflection get private fields?"
+    - "Let's plan the database migration for the new schema."
+    - "Just fix the failing import, I'm in a hurry: ModuleNotFoundError: No module named 'yaml'"
+    - "Ugh, my manager moved the deadline again. What should I do?"
