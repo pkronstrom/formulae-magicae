@@ -50,7 +50,7 @@ around that one source tree; they do not fork the skills.
 | [`grill-docs-singlefile`](skills/grill-docs-singlefile/) | Like `grill-singlefile`, but also writes a `CONTEXT.md` glossary and ADRs from the answers. | A browser |
 | [`bell`](skills/bell/) | Toggle an end-of-work ping for the session, or ping on a custom watch condition; optional voice narration. | Optional `tts` |
 | [`claudemd-bootstrap`](skills/claudemd-bootstrap/) | Drop Karpathy's behavioral-guidelines `CLAUDE.md` into a project or the global config, upstream first, bundled backup offline. Never overwrites. | `curl` |
-| [`agent-team`](skills/agent-team/) | Lead-session playbook for an agent team: one Opus lead, up to three Sonnet implementers and a Sonnet reviewer running `/rev3`, for a plan or OpenSpec change. Started by the `/agent-team` command. | Claude Code agent teams; `rev` |
+| [`agent-team`](skills/agent-team/) | Lead-session playbook for an agent team: one Opus lead, up to three Sonnet implementers and a Sonnet reviewer running `/rev3`, for a plan or OpenSpec change. Only you start it: `/agent-team start <plan>`. | Claude Code agent teams; `rev` |
 | [`agent-team-openspec`](skills/agent-team-openspec/) | The same team, specialised for one OpenSpec change. Started by `/agent-team-openspec`. | Claude Code agent teams; OpenSpec; `rev` |
 
 The agent-command suite is also included:
