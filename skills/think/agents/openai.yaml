@@ -1,0 +1,6 @@
+interface:
+  display_name: Think
+  short_description: Pick and apply one thinking method to a problem
+  default_prompt: Use $think to pick a thinking method for this problem.
+policy:
+  allow_implicit_invocation: true
