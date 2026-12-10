@@ -22,7 +22,8 @@ Commands:
   tag <name> <tag>...             Add tags (a leading '#' is optional)
   untag <name> <tag>...           Remove tags
   inspect <url>                   Probe a server NOT in the vault; persists nothing
-  warm <name> [--token]           One-time auth: OAuth login, or capture a bearer token
+  warm <name> [--token|--profile P]  One-time auth: OAuth login, or capture a bearer token;
+                                  --profile names the login (two accounts, one server)
   use <name>                      Connect (idempotent) and refresh the cached tool list
   cool <name>                     Close the session; keep config, credentials, cache
   forget <name> [--keep-credentials]  Remove the entry, metadata, AND its credentials
@@ -131,23 +132,27 @@ mcpc_state() {
   printf '%s' "$MCPC_STATE"
 }
 
-# Does mcpc hold a saved OAuth profile for this server's URL?
+# The mcpc OAuth profile an entry logs in with; empty means mcpc's "default".
+oauth_profile() { meta_get "$1" profile || true; }
+
+# Does mcpc hold a saved OAuth profile for this server's URL (and profile name)?
 has_oauth_profile() {
-  local url="$1"
+  local url="$1" profile="${2:-}"
   command -v mcpc >/dev/null 2>&1 || return 1
   mcpc_state | python3 -c '
 import json,sys
 from urllib.parse import urlparse
 want = urlparse(sys.argv[1]).hostname or ""
+name = sys.argv[2] or "default"
 try:
     d = json.load(sys.stdin)
 except json.JSONDecodeError:
     sys.exit(1)
 for p in d.get("profiles", []):
-    if (urlparse(p.get("serverUrl", "")).hostname or "") == want:
+    if (urlparse(p.get("serverUrl", "")).hostname or "") == want and p.get("name", "default") == name:
         sys.exit(0)
 sys.exit(1)
-' "$url" 2>/dev/null
+' "$url" "$profile" 2>/dev/null
 }
 
 env_var_set() {
@@ -167,7 +172,7 @@ cred_state() {
       [[ -n "$var" ]] && env_var_set "$var" && echo warm || echo cold
       ;;
     oauth)
-      has_oauth_profile "$(server_url "$name")" && echo warm || echo cold
+      has_oauth_profile "$(server_url "$name")" "$(oauth_profile "$name")" && echo warm || echo cold
       ;;
     *) echo warm ;;
   esac
@@ -351,7 +356,7 @@ if d.get("note"):
     for line in d["note"].splitlines():
         print("  · " + line)
 if d.get("auth") == "token": print("auth: bearer token via ${%s}" % d.get("token_env",""))
-elif d.get("auth") == "oauth": print("auth: OAuth (mcpc profile)")
+elif d.get("auth") == "oauth": print("auth: OAuth (mcpc profile %s)" % d.get("profile", "default"))
 tools = d.get("tools", [])
 print("\ntools (%d, as of %s):" % (len(tools), d.get("last_used","never")))
 for t in tools:
@@ -505,10 +510,18 @@ cmd_inspect() {
 
 cmd_warm() {
   require_mcpc; ensure_layout
-  local name="${1:-}"; [[ -n "$name" ]] || die "usage: vault.sh warm <name> [--token]"
+  local name="${1:-}"; [[ -n "$name" ]] || die "usage: vault.sh warm <name> [--token|--profile P]"
+  shift
   require_server "$name"
-  local force_token=0
-  [[ "${2:-}" == "--token" ]] && force_token=1
+  local force_token=0 profile=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --token) force_token=1; shift ;;
+      --profile) profile="${2:-}"; [[ -n "$profile" ]] || die "--profile needs a name"; shift 2 ;;
+      *) die "unknown flag: $1" ;;
+    esac
+  done
+  [[ -n "$profile" ]] || profile="$(oauth_profile "$name")"
   local auth; auth="$(meta_get "$name" auth || echo none)"
   local url; url="$(server_url "$name")"
 
@@ -539,9 +552,10 @@ open(path, "a").write("\n")
     echo "✓ $name is warm (token in .env as \$$var)"
   else
     echo "opening browser for OAuth login to ${url}…"
-    mcpc login "$url" || die "login failed"
+    mcpc login "$url" --profile "${profile:-default}" || die "login failed"
     write_meta "$name" oauth "" "$(meta_get "$name" description || echo "")"
-    echo "✓ $name is warm (OAuth profile saved)"
+    [[ -n "$profile" ]] && set_field "$name" profile "$profile"
+    echo "✓ $name is warm (OAuth profile ${profile:-default} saved)"
   fi
 }
 
@@ -559,7 +573,9 @@ cmd_use() {
   fi
 
   load_env
-  mcpc connect "$SERVERS:$name" "@$name" >/dev/null 2>&1 \
+  local prof=() profile; profile="$(oauth_profile "$name")"
+  [[ -n "$profile" ]] && prof=(--profile "$profile")
+  mcpc connect "$SERVERS:$name" "@$name" ${prof[@]+"${prof[@]}"} >/dev/null 2>&1 \
     || die "could not start a session for $name. If this is an auth failure, run:
   vault.sh warm $name"
   # connect returns 0 once the bridge starts; only a tool listing proves the
@@ -596,10 +612,11 @@ cmd_forget() {
   local keep_creds=0
   [[ "${1:-}" == "--keep-credentials" ]] && keep_creds=1
   require_server "$name"
-  local var auth url
+  local var auth url profile
   var="$(meta_get "$name" token_env || echo "")"
   auth="$(meta_get "$name" auth || echo none)"
   url="$(server_url "$name")"
+  profile="$(oauth_profile "$name")"
   command -v mcpc >/dev/null 2>&1 && mcpc close "@$name" >/dev/null 2>&1 || true
 
   # An OAuth profile lives in the OS keychain, not in this vault — without this
@@ -607,7 +624,7 @@ cmd_forget() {
   # behind for a server the user believes they removed.
   if [[ "$keep_creds" == 0 && "$auth" == oauth && -n "$url" ]] \
      && command -v mcpc >/dev/null 2>&1; then
-    if mcpc logout "$url" >/dev/null 2>&1; then
+    if mcpc logout "$url" --profile "${profile:-default}" >/dev/null 2>&1; then
       echo "✓ deleted its OAuth profile from the keychain"
     fi
   fi

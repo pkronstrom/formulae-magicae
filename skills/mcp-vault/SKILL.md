@@ -161,6 +161,15 @@ to `$VAULT/.env`, mode 0600 and gitignored, referenced from `servers.json` as
 
 This is one-time. Afterwards the server is warm and `use` just works.
 
+**Two accounts on one server** (a personal and a work calendar): vault the URL
+twice under different names and warm each with its own profile. The entry
+remembers it, so `use`, `forget` and the warm/cold state all follow it.
+
+```bash
+$VAULT/vault.sh add <url> gcal-work
+$VAULT/vault.sh warm gcal-work --profile work
+```
+
 ## Adding a server
 
 Confirm the vault is the intended destination first — see the routing table at
