@@ -127,9 +127,11 @@ functional:
       - prompt: "/reflect prep"
         check: {skill: reflect, reads: [prep], text: "workshop|invoice|bike", last_line_question: true}
       - prompt: "Done means the workshop outline is ready. Energy is low, I slept badly, and I have a dentist appointment at 14."
+      - prompt: "Let the bike, the CLI and the inbox go. Show me the plan."
+        check: {text: "▶"}
       - prompt: "Looks good, save it."
     files:
-      "Journal/*/*/*.md": "(?s)## \\d\\d:\\d\\d Prep.*- \\[ \\] \\*\\*Focus:\\*\\*.*workshop.*Not today"
+      "Journal/*/*/*.md": "(?s)## \\d\\d:\\d\\d Prep.*- \\[ \\] \\*\\*Focus:\\*\\*.*workshop.*First move.*Not today"
     unchanged: [GTD/Todo.md, GTD/Inbox.md]
 
   - id: s13-menu-and-aliases

@@ -51,14 +51,15 @@ Dates and times are local.
 
 Create the file bare (no frontmatter, no title) if it is missing. Never rewrite existing text. Read the file back to verify the entry landed once. The acknowledgement is one line naming the file.
 
-**prep.** Append to the target day's daily file, like a day entry. The list is ranked with the focus first; each item ends with its source in parentheses. Fixed, Ahead and If-then lines appear only when they have content; Energy and Not today keep the user's words.
+**prep.** Append to the target day's daily file, like a day entry. The list is ranked with the focus first; each item ends with its source in parentheses. Fixed, Ahead and If-then lines appear only when they have content; the day map shown in the conversation is not saved; Energy and Not today keep the user's words.
 
 ```markdown
 ## HH:MM Prep
 
-- [ ] **Focus:** <one thing> (<source>)
-- [ ] <item> (<source>)
+- [ ] **Focus:** <one thing> (<source>) · <estimate>
+- [ ] <item> (<source>) · <estimate>
 
+**First move:** <under two minutes>
 **If-then:** <when …, I …>
 **Fixed:** <times on the calendar>
 **Ahead:** <item, date: first step>
