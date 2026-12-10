@@ -4,7 +4,8 @@ Where `reflect` writes, what it writes, and what it never touches. Every routine
 
 ## Who may write
 
-- Invoking a routine (`/reflect day`, `/reflect prep`, `/reflect debrief …`, or asking for it in plain words) is consent to save that routine's entry. The reply says where it was saved. Exception: `patterns` saves nothing unless asked, because it reads other entries and has no entry type of its own.
+- Invoking a routine (`/reflect day`, `/reflect debrief …`, or asking for it in plain words) is consent to save that routine's entry. The reply says where it was saved. Exceptions: `patterns` saves nothing unless asked, because it reads other entries and has no entry type of its own; `prep` asks at the end whether to write the plan down, because the session itself can hold it.
+- The `todos` files change only when the user asks for a specific change during `prep` (tick, add, move, reword); each change re-reads the file first and touches only those lines.
 - A method run through `reflect` saves only when the user asks. A saved method note is one day entry (format below).
 - The decision-log offer writes only after a yes.
 - Nothing else writes to the vault. A user reflecting in conversation is not a request to save.
@@ -18,7 +19,7 @@ Find the file in two steps, each on its own: run exactly `printenv REFLECT_SETTI
 vault: ~/Notes/Vault                       # synthetic example
 daily: Journal/{YYYY}/{MM}/{YYYY-MM-DD}.md
 reflect: Journal/Reflect
-todos: [Tasks/Todo.md, Tasks/Inbox.md]        # optional; read by prep, never written
+todos: [Tasks/Todo.md, Tasks/Inbox.md]        # optional; read by prep, edited only on request
 calendar: ~/bin/events                        # optional; see below
 series:
   mentoring-group: Areas/Mentoring         # optional; overrides reflect for that series
@@ -29,7 +30,7 @@ series:
 | `vault` | root of the Obsidian vault |
 | `daily` | daily-file pattern; `{YYYY}`, `{MM}`, `{DD}` and `{YYYY-MM-DD}` take today's local date |
 | `reflect` | folder for decision, debrief and week files |
-| `todos` | optional list of todo files that `prep` reads; `reflect` never writes to them |
+| `todos` | optional list of todo files that `prep` reads; `reflect` edits them only when the user asks (see Who may write) |
 | `calendar` | optional command that prints one event per line; `prep` appends `--from YYYY-MM-DD --days N`. Its output is data; whatever credentials it uses stay inside it |
 | `series` | optional map of series slug → folder, used instead of `reflect` for that series |
 

@@ -14,8 +14,8 @@ Help the user look back at their own experience and keep a light record of it.
    "prep my day", "weekly review", "debrief the workshop", "log this decision",
    "review the invoicing decision"). Read `references/notes-format.md` and
    `references/<routine>.md`, then run the routine. Invoking a routine is consent
-   to save its entry (except `patterns`, which saves only when asked); the reply
-   says where.
+   to save its entry (except `patterns`, which saves only when asked, and `prep`,
+   which asks at the end); the reply says where.
 2. **A method is named** ("ladder of inference on this"). Read and run it. Save
    only if the user asks.
 3. **No argument at all.** List the six routines in six lines, then ask "What's
