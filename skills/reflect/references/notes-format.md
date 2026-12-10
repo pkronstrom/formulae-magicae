@@ -45,7 +45,17 @@ Dates and times are local.
 ```markdown
 ## HH:MM
 
-<the user's words, unedited, in their language>
+<the user's words in their language; tidied only if they chose it (day.md)>
+
+---
+```
+
+Conversations from the people question are appended after it as their own entry, one line per person, so a later search for the name finds every meeting:
+
+```markdown
+## HH:MM People
+
+- **<Name>:** <what you talked about, what they care about, anything to follow up>
 
 ---
 ```
