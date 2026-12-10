@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import date, timedelta
 from pathlib import Path
 
 import yaml
@@ -44,6 +45,19 @@ ALLOWED_TOOLS = [
     "Bash(grep:*)", "Bash(find:*)", "Bash(head:*)", "Bash(mkdir:*)", "Bash(python3 -m pytest:*)",
     "Bash(pytest:*)",
 ]
+
+
+def fill_dates(text: str) -> str:
+    """Date placeholders, so checks follow the real clock the agent runs on."""
+    today = date.today()
+    m = today.month + 2  # zero-based month index, three months on
+    in3mo, in90d = date(today.year + m // 12, m % 12 + 1, 1), today + timedelta(days=90)
+    for key, value in {
+        "{today}": today.isoformat(), "{yyyy}": f"{today:%Y}", "{mm}": f"{today:%m}",
+        "{isoweek}": f"{today:%G-W%V}", "{+3mo}": f"(?:{in3mo:%Y-%m}|{in90d:%Y-%m})",
+    }.items():
+        text = text.replace(key, value)
+    return text
 
 
 def snapshot(root: Path) -> dict:
@@ -323,7 +337,7 @@ def main():
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--baseline", action="store_true")
     args = ap.parse_args()
-    data = yaml.safe_load((HERE / "scenarios.yaml").read_text(encoding="utf-8"))
+    data = yaml.safe_load(fill_dates((HERE / "scenarios.yaml").read_text(encoding="utf-8")))
     args.out.mkdir(parents=True, exist_ok=True)
 
     if args.arm in ("functional", "coverage"):

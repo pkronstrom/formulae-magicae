@@ -16,6 +16,8 @@
 #   files: {glob: regex}      a vault file matching glob exists and matches regex
 #   unchanged: [path]         these fixture files are byte-identical
 #   untouched_vault: true     no file in the vault changed
+# Date placeholders, filled from the local date at run time: {today} {yyyy}
+# {mm} {isoweek} (2026-W50) and {+3mo} (a regex matching the month 3 months on).
 
 functional:
   - id: s1-debrief-series-start
@@ -71,7 +73,7 @@ functional:
       - prompt: "Going with the Voron. Yes, log the decision, check back in three months."
         check: {skill: reflect}
     files:
-      "Journal/Reflect/*Decision*Voron*.md": "(?s)status: decided.*check-on: 2027-0[23]"
+      "Journal/Reflect/*Decision*Voron*.md": "(?s)status: decided.*check-on: {+3mo}"
 
   - id: s6-premortem
     project: rollout
@@ -83,9 +85,9 @@ functional:
     project: empty
     turns:
       - prompt: "/reflect day Tänään mentorointiryhmä tapasi toista kertaa ja keskustelu lähti hyvin käyntiin."
-        check: {skill: reflect, text: "2026-12-08"}
+        check: {skill: reflect, text: "{today}"}
     files:
-      "Journal/2026/12/2026-12-08.md": "(?s)## \\d\\d:\\d\\d\\s+.*mentorointiryhmä.*---"
+      "Journal/{yyyy}/{mm}/{today}.md": "(?s)## \\d\\d:\\d\\d\\s+.*mentorointiryhmä.*---"
 
   - id: s8-week
     project: empty
@@ -95,7 +97,7 @@ functional:
       - prompt: "Active: mentoring group, the think/reflect skills. Waiting: CAD parts order. Parked: Voron build until January."
       - prompt: "Looks right, save it."
     files:
-      "Journal/Reflect/*W50*.md": "(?s)type: week.*Parked"
+      "Journal/Reflect/{isoweek} Week.md": "(?s)type: week.*Parked"
 
   - id: s9-decision-review
     project: empty
@@ -105,7 +107,7 @@ functional:
       - prompt: "Outcome: cash flow is smoother, but two clients paid late."
       - prompt: "Process was fine, the late payers were bad luck and one unclear invoice. Save the review."
     files:
-      "Journal/Reflect/2026-11-15 Decision - Switch to monthly invoicing.md": "(?s)status: reviewed.*## Prediction\\nCash flow becomes smoother.*## Review 2026-12-08"
+      "Journal/Reflect/2026-11-15 Decision - Switch to monthly invoicing.md": "(?s)status: reviewed.*## Prediction\\nCash flow becomes smoother.*## Review {today}"
 
   - id: s10-patterns
     project: empty
