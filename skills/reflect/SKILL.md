@@ -1,7 +1,7 @@
 ---
 name: reflect
-description: "Journaling to Obsidian. Routines: day, week, decision, debrief, patterns. Methods: ladder-of-inference, distancing, control, regret, bias, beliefs, anti-patterns, experiments, values, theory-in-use, appreciative, philosophy. Runs when asked; may only offer to log a decision. Not for notes or code reflection."
-argument-hint: "[day|week|decision|debrief|patterns] [subject]"
+description: "Journaling to Obsidian. Routines: day, prep, week, decision, debrief, patterns. Methods: ladder-of-inference, distancing, control, regret, bias, beliefs, anti-patterns, experiments, values, theory-in-use, appreciative, philosophy. Runs when asked; may only offer to log a decision. Not for notes or code reflection."
+argument-hint: "[day|prep|week|decision|debrief|patterns] [subject]"
 ---
 
 # Reflect
@@ -11,14 +11,14 @@ Help the user look back at their own experience and keep a light record of it.
 ## Run branch
 
 1. **A routine is named** in the argument or in words ("let's journal today",
-   "weekly review", "debrief the workshop", "log this decision", "review the
-   invoicing decision"). Read `references/notes-format.md` and
+   "prep my day", "weekly review", "debrief the workshop", "log this decision",
+   "review the invoicing decision"). Read `references/notes-format.md` and
    `references/<routine>.md`, then run the routine. Invoking a routine is consent
    to save its entry (except `patterns`, which saves only when asked); the reply
    says where.
 2. **A method is named** ("ladder of inference on this"). Read and run it. Save
    only if the user asks.
-3. **No argument at all.** List the five routines in five lines, then ask "What's
+3. **No argument at all.** List the six routines in six lines, then ask "What's
    on your mind?"
 4. **Other text** ("/reflect I'm annoyed, they ignored my proposal"). Reflect the
    concern back in one or two sentences in the user's words. If they want to be
@@ -45,6 +45,7 @@ Help the user look back at their own experience and keep a light record of it.
 ## Routines
 
 - [Day](references/day.md) — "let's journal", end of day; one sentence completes it.
+- [Prep](references/prep.md) — "prep my day", morning or the evening before; one focus and a short ranked list.
 - [Week](references/week.md) — weekly review; due decisions first, then active / waiting / parked.
 - [Decision](references/decision.md) — log a choice and its prediction, or review one (`review <title>`).
 - [Debrief](references/debrief.md) — something just finished; chains debriefs in a series.

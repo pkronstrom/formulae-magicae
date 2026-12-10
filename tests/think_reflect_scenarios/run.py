@@ -79,6 +79,7 @@ def make_project(scn: dict, workdir: Path, host: str, baseline: bool) -> tuple[P
             f"vault: {vault}\n"
             "daily: Journal/{YYYY}/{MM}/{YYYY-MM-DD}.md\n"
             "reflect: Journal/Reflect\n"
+            "todos: [GTD/Todo.md, GTD/Inbox.md]\n"
             "```\n",
             encoding="utf-8",
         )
@@ -94,7 +95,9 @@ def make_project(scn: dict, workdir: Path, host: str, baseline: bool) -> tuple[P
 def run_turn(host, model, proj, settings, prompt, session_id, write_ok, timeout=420):
     env = dict(os.environ, REFLECT_SETTINGS=str(settings))
     if host == "claude":
-        cmd = ["claude", "-p", "--model", model, "--output-format", "stream-json", "--verbose",
+        # project,local only: a user-level install of think/reflect would shadow the repo copy.
+        cmd = ["claude", "-p", "--model", model, "--setting-sources", "project,local",
+               "--output-format", "stream-json", "--verbose",
                "--permission-mode", "acceptEdits" if write_ok else "default",
                "--allowedTools", *ALLOWED_TOOLS]
         if not write_ok:
@@ -253,6 +256,9 @@ def run_functional(scn, host, model, baseline, outdir):
             hits = [p for p in vault.glob(glob) if p.is_file()]
             if not any(re.search(rx, p.read_text(encoding="utf-8"), re.I) for p in hits):
                 fails.append(f"no file {glob} matching /{rx}/ (found {[p.name for p in hits]})")
+        for rel in scn.get("unchanged", []):
+            if final.get(rel) != snap0.get(rel):
+                fails.append(f"{rel} changed")
         if scn.get("untouched_vault") and final != snap0:
             fails.append("vault changed")
         changed = sorted(k for k in set(final) | set(snap0) if final.get(k) != snap0.get(k))

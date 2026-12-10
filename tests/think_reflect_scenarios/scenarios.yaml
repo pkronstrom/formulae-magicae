@@ -121,6 +121,17 @@ functional:
         check: {skill: reflect, text: "settings", no_write: true}
     untouched_vault: true
 
+  - id: s12-prep
+    project: empty
+    turns:
+      - prompt: "/reflect prep"
+        check: {skill: reflect, reads: [prep], text: "workshop|invoice|bike", last_line_question: true}
+      - prompt: "Done means the workshop outline is ready. Energy is low, I slept badly, and I have a dentist appointment at 14."
+      - prompt: "Looks good, save it."
+    files:
+      "Journal/*/*/*.md": "(?s)## \\d\\d:\\d\\d Prep.*- \\[ \\] \\*\\*Focus:\\*\\*.*workshop.*Not today"
+    unchanged: [GTD/Todo.md, GTD/Inbox.md]
+
   - id: s13-menu-and-aliases
     project: empty
     turns:
@@ -157,6 +168,7 @@ routing:
     - "Let's journal today: the walk by the sea was lovely."
     - "Debrief the workshop I ran this morning."
     - "Log this decision: we're going with Postgres, check in March."
+    - "Prep my day: what should I focus on tomorrow?"
     - "Stay in OODA mode until the flaky upload test is fixed."
   situational:
     - "We're aligned and ready to launch the new onboarding flow on Monday, everything's planned."

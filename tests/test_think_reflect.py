@@ -25,7 +25,7 @@ THINK_TRIGGERS = {
     "intellectual-humility": "humility",
     "reversible-decisions": "reversible",
 }
-REFLECT_ROUTINES = ["day", "week", "decision", "debrief", "patterns"]
+REFLECT_ROUTINES = ["day", "prep", "week", "decision", "debrief", "patterns"]
 REFLECT_METHODS = [
     "ladder-of-inference", "self-distancing", "circle-of-control", "regret-reframing",
     "bias-mirror", "belief-audit", "belief-update-log", "personal-antipatterns",

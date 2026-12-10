@@ -1,6 +1,6 @@
 interface:
   display_name: Reflect
-  short_description: Journal, debrief, log decisions and review the week
+  short_description: Journal, prep the day, debrief, log decisions and review the week
   default_prompt: Use $reflect day to journal one thing from today.
 policy:
   allow_implicit_invocation: true
