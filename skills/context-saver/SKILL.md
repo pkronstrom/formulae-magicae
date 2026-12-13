@@ -120,9 +120,12 @@ session was started some other way, or to load a different session.
    messages, your last replies and the files edited most recently. Do not open
    the old transcript itself. That is the cost this skill exists to avoid.
    - **For a long session**, when the handoff or extract leaves you unsure why
-     things are as they are: run `extract --conversation [session-id]`. It writes
-     the session as talk only (the user's messages in full, replies without code,
-     one line per tool call or subagent report) and prints the file and its size.
+     things are as they are: run `extract --conversation --detail=user [session-id]`.
+     It writes the session as talk only and prints the file and its size. Levels:
+     `user` (the user's messages in full and the first lines of each reply; usually
+     under 100k, where Haiku costs least), `talk` (whole replies without code, one
+     line per tool call or subagent report) and `full` (plus the first lines of
+     each tool result). Start with `user`; go up only for what it cannot answer.
      Give that file to one Haiku subagent: "Read this file. Return at most 60
      lines: the decisions made and the user's corrections and rejections, each
      with the user's exact words quoted; the open threads; the files and docs

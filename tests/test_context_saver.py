@@ -275,3 +275,6 @@ def test_conversation_keeps_talk_and_tool_names_not_reports(env):
     text = Path(out.stdout.splitlines()[0]).read_text()
     assert "make the lake round" in text and "Edit: /repo/lake.gd" in text
     assert "Lake done" in text and "LONG-REPORT-BODY" not in text and "big code" not in text
+    brief = run(env, "extract", "--conversation", "--detail=user", str(old))
+    text = Path(brief.stdout.splitlines()[0]).read_text()
+    assert "make the lake round" in text and "Edit:" not in text and "Lake done" not in text

@@ -6,7 +6,8 @@ Usage:
   context_saver.py session-start         SessionStart hook for source "clear" (stdin as above)
   context_saver.py save-handoff          store the handoff text from stdin for this project
   context_saver.py extract [SESSION]     essentials of a previous session, from its transcript
-  context_saver.py extract --conversation [SESSION]  its talk only, to a file for a cheap reader
+  context_saver.py extract --conversation [--detail=user|talk|full] [SESSION]
+                                         its talk only, to a file for a cheap reader
   context_saver.py status [SESSION]      what the guard sees for a session (default: this one), as JSON
   context_saver.py cleanup [--into=BRANCH ...] [--stale-days=N]
                                  suggest cleanups for this repo; deletes nothing
@@ -715,10 +716,15 @@ def _report_line(text):
     return f"  · report back: {gist[:150]}" if gist else "  · a subagent reported back"
 
 
-def build_conversation(path):
-    """The session as talk: the user's messages in full; the agent's replies without
-    code blocks, long ones cut to their start and end; one line per tool call or
-    subagent report. Small enough for a cheap reader."""
+DETAILS = ("user", "talk", "full")
+
+
+def build_conversation(path, detail="talk"):
+    """The session as talk, at one of three levels:
+    user  the user's messages in full and the first lines of each reply;
+    talk  plus whole replies (no code blocks, long ones cut to start and end) and
+          one line per tool call or subagent report;
+    full  plus the first lines of each tool result."""
     out = []
     with path.open("rb") as fh:
         for raw in fh:
@@ -735,10 +741,16 @@ def build_conversation(path):
             raw_text = (att.get("prompt") if att.get("type") == "queued_command"
                         else _text((rec.get("message") or {}).get("content")) if rec.get("type") == "user"
                         else None)
+            if detail == "full" and rec.get("type") == "user":
+                for block in (rec.get("message") or {}).get("content") or []:
+                    if isinstance(block, dict) and block.get("type") == "tool_result":
+                        result = _text(block.get("content")).strip().replace("\n", " ")
+                        out.append(f"    → {result[:200]}")
             if isinstance(raw_text, str):
                 report = _report_line(raw_text.strip())
                 if report:
-                    out.append(report)
+                    if detail != "user":
+                        out.append(report)
                     continue
                 text = _genuine_user_text({"type": "user", "message": {"content": raw_text},
                                            "isMeta": rec.get("isMeta"),
@@ -752,9 +764,13 @@ def build_conversation(path):
                 if not isinstance(block, dict):
                     continue
                 if block.get("type") == "tool_use":
-                    out.append(_tool_line(block))
+                    if detail != "user":
+                        out.append(_tool_line(block))
                 elif block.get("type") == "text" and block.get("text", "").strip():
                     reply = CODE_FENCE.sub("[code]", block["text"].strip())
+                    if detail == "user":
+                        out.append(f"AGENT: {reply.split(chr(10) + chr(10))[0][:300]}")
+                        continue
                     reply = re.sub(r"\n{3,}", "\n\n", reply)
                     if len(reply) > 3000:
                         reply = reply[:1800] + "\n[…]\n" + reply[-1000:]
@@ -762,7 +778,7 @@ def build_conversation(path):
     return "\n".join(out)
 
 
-def cmd_extract(arg, conversation=False):
+def cmd_extract(arg, conversation=False, detail="talk"):
     cwd = Path(os.getcwd())
     project_dir = project_dir_for(cwd)
     if arg:
@@ -788,8 +804,8 @@ def cmd_extract(arg, conversation=False):
             path = found[0]
 
     if conversation:
-        text = build_conversation(path)
-        target = handoff_dir(path.parent) / f"conversation-{path.stem}.md"
+        text = build_conversation(path, detail)
+        target = handoff_dir(path.parent) / f"conversation-{path.stem}-{detail}.md"
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
         print(f"{target}\n~{len(text) // 3500}k tokens")
@@ -1271,8 +1287,13 @@ def main(argv):
     if cmd == "save-handoff":
         return cmd_save_handoff()
     if cmd == "extract":
-        args = [a for a in rest if a != "--conversation"]
-        return cmd_extract(args[0] if args else "", conversation="--conversation" in rest)
+        detail = next((a.split("=", 1)[1] for a in rest if a.startswith("--detail=")), "talk")
+        if detail not in DETAILS:
+            print(f"--detail must be one of {', '.join(DETAILS)}", file=sys.stderr)
+            return 2
+        args = [a for a in rest if not a.startswith("--")]
+        return cmd_extract(args[0] if args else "", conversation="--conversation" in rest,
+                           detail=detail)
     if cmd == "status":
         return cmd_status(rest[0] if rest else None)
     if cmd == "cleanup":
