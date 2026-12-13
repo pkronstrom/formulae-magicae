@@ -1,6 +1,6 @@
 ---
 name: context-saver
-description: "Keep long, subagent-heavy sessions cheap: /context-saver handoff writes a handoff at a cheap moment so the user can /clear, and /context-saver starts a fresh session from the previous one's log. Use when the [context-saver] hook says it is a cheap moment, when the user asks to hand off, clear, or start fresh, or after a break in a large session."
+description: "Keep long, subagent-heavy sessions cheap: /context-saver check says whether now is a good point to hand off, /context-saver handoff writes a handoff at a cheap moment so the user can /clear, and /context-saver starts a fresh session from the previous one's log. Use when the [context-saver] hook says it is a cheap moment, when the user or a supervising agent asks whether to hand off, when the user asks to hand off, clear, or start fresh, or after a break in a large session."
 ---
 
 # Context saver
@@ -42,6 +42,26 @@ Run the scripts with `python3 <skill>/scripts/context_saver.py <command>`.
   sent again. Set `CONTEXT_SAVER_AUTO=0` to get only a pointer instead.
 
 `context_saver.py status` prints what the hooks see for this session, as JSON.
+
+## `/context-saver check`: is now a good point to hand off?
+
+The user, or an agent that watches over this session, asks. The hooks see
+numbers; you also know what they cannot: whether you are mid-task, waiting on the
+user's answer, or about to commit.
+
+1. Run `python3 <skill>/scripts/context_saver.py status`. If it cannot tell which
+   session this is, pass this session's id or the start of it.
+2. Weigh it with what you know:
+   - `reset_pays_off_after_turns`: how many more turns you expect this work to
+     take. Fewer than that and a reset does not pay; finish here.
+   - The verdict and running subagents: `wait` means a major subagent's result
+     would be lost.
+   - Your own state: a step half done, a question to the user still open, a
+     commit you were about to make.
+3. Answer in at most three lines: **now**, **after X** (name the step, the commit
+   or the subagent to wait for), or **not worth it** (with the payoff in turns).
+   On **now**, offer `/context-saver handoff` in the same answer. Do not start the
+   handoff unless asked.
 
 ## `/context-saver handoff`: in the session that is ending
 
