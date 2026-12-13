@@ -18,7 +18,7 @@ Run the scripts with `python3 <skill>/scripts/context_saver.py <command>`.
 - **Guard (every prompt).** After a break longer than the cache lifetime, if the
   context is large, the user's first prompt is blocked once with a warning. A
   second send goes through. You never see the blocked prompt.
-- **Nudge (at most every 20 minutes once the context passes 60% of the window;
+- **Nudge (at most every 20 minutes once a fresh session would pay for itself within 20 turns;
   sooner, but not within 5 minutes, when the moment turns cheap).** You get a
   `[context-saver]` note with:
   - the context size;
