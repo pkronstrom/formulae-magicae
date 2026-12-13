@@ -260,3 +260,18 @@ def test_completion_queued_mid_turn_closes_the_agent(env):
     path = write_transcript(env, "s7", [launch, launched, queued, assistant(1, 700_000)])
     text = hook(env, "guard", "s7", path)["hookSpecificOutput"]["additionalContext"]
     assert "deep review" not in text
+
+
+def test_conversation_keeps_talk_and_tool_names_not_reports(env):
+    old = write_transcript(env, "old", [
+        user(10, "make the lake round"),
+        assistant(9, 100_000, [{"type": "text", "text": "Rounding it.\\n```\\nbig code\\n```"},
+                               {"type": "tool_use", "id": "toolu_F6", "name": "Edit",
+                                "input": {"file_path": "/repo/lake.gd"}}]),
+        user(8, '<agent-message from="x" summary="Lake done">LONG-REPORT-BODY</agent-message>'),
+    ])
+    out = run(env, "extract", "--conversation", str(old))
+    assert out.returncode == 0, out.stderr
+    text = Path(out.stdout.splitlines()[0]).read_text()
+    assert "make the lake round" in text and "Edit: /repo/lake.gd" in text
+    assert "Lake done" in text and "LONG-REPORT-BODY" not in text and "big code" not in text

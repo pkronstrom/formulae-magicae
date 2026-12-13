@@ -74,7 +74,14 @@ user's answer, or about to commit.
      off only if it writes its result to a file; record that file.
    - **Cheap**: Haiku wrappers and relays (for example `bureau:run`). Their
      knowledge is their brief and a worker id. Note each one in the handoff, then
-     stop it. `/clear` would kill or orphan it anyway.
+     stop it.
+   - **Long-lived subagents** (named teammates and other Claude subagents you
+     keep sending work to) survive `/clear` and carry their own context. `status`
+     lists each one's size. Any that will be needed again and hold more than
+     about 100k: ask it with SendMessage to write its own short handoff to a file
+     (what it knows, what is unverified, its next step), record that file, then
+     stop it. The new session starts a fresh one from that file. Keep smaller
+     ones running and record their names. Stop idle ones that will not be needed.
    - **External workers** (Codex or local models in bureau, background shells):
      they survive `/clear`. Record each id, its working directory and what it is
      doing.
@@ -93,7 +100,8 @@ user's answer, or about to commit.
    Save it with
    `python3 <skill>/scripts/context_saver.py save-handoff <<'EOF' … EOF`. If the
    project's instructions name a status file, update that file too.
-3. **Stop the cheap subagents** you noted. Leave external workers running.
+3. **Stop the cheap subagents** and the large ones that wrote their handoff.
+   Leave external workers running.
 4. **Tell the user** in two lines: the handoff is saved, and typing `/clear` starts
    a fresh session that loads it by itself. You cannot run `/clear` yourself.
 
@@ -111,10 +119,22 @@ session was started some other way, or to load a different session.
    handoff if one exists, its subagents that never reported, the user's last
    messages, your last replies and the files edited most recently. Do not open
    the old transcript itself. That is the cost this skill exists to avoid.
+   - **For a long session**, when the handoff or extract leaves you unsure why
+     things are as they are: run `extract --conversation [session-id]`. It writes
+     the session as talk only (the user's messages in full, replies without code,
+     one line per tool call or subagent report) and prints the file and its size.
+     Give that file to one Haiku subagent: "Read this file. Return at most 60
+     lines: the decisions made and the user's corrections and rejections, each
+     with the user's exact words quoted; the open threads; the files and docs
+     named as important. Mark anything you are unsure of." Use its answer; do not
+     read the file yourself.
 3. Check the live state the handoff points at: `git status` in the named
    checkouts, and the named external workers (for bureau, call `list` and then
-   `status` for each one). A Claude subagent from the old session is gone. Do not
-   restart it; collect its worker's result directly.
+   `status` for each one). A Claude subagent the old session kept running may
+   still answer: reach it with SendMessage by the name the handoff records. If a
+   handoff file stands in for a stopped one, start a fresh subagent from it. Do
+   not restart a stopped `bureau:run` wrapper; collect its worker's result
+   directly.
 4. Tell the user in at most eight lines where things stand and what you will do
    next, then continue.
 

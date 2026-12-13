@@ -6,6 +6,7 @@ Usage:
   context_saver.py session-start         SessionStart hook for source "clear" (stdin as above)
   context_saver.py save-handoff          store the handoff text from stdin for this project
   context_saver.py extract [SESSION]     essentials of a previous session, from its transcript
+  context_saver.py extract --conversation [SESSION]  its talk only, to a file for a cheap reader
   context_saver.py status [SESSION]      what the guard sees for a session (default: this one), as JSON
   context_saver.py cleanup [--into=BRANCH ...] [--stale-days=N]
                                  suggest cleanups for this repo; deletes nothing
@@ -687,11 +688,81 @@ def _genuine_user_text(rec):
         return ""
     text = _text((rec.get("message") or {}).get("content")).strip()
     noise = ("<task-notification", "<local-command", "<command-", "[Request interrupted",
-             "<system-reminder>", "<teammate-message", "Another Claude session")
+             "<system-reminder>", "<teammate-message", "<agent-message", "Another Claude session")
     return "" if not text or text.startswith(noise) else text
 
 
-def cmd_extract(arg):
+CODE_FENCE = re.compile(r"```.*?```", re.S)
+
+
+SUMMARY = re.compile(r'<summary>(.*?)</summary>|summary="([^"]*)"', re.S)
+
+
+def _tool_line(block):
+    inp = block.get("input") or {}
+    what = (inp.get("description") or inp.get("file_path") or inp.get("pattern")
+            or inp.get("command") or inp.get("query") or inp.get("url") or "")
+    return f"  · {block.get('name')}: {str(what).splitlines()[0][:100] if what else ''}"
+
+
+def _report_line(text):
+    """One line for a subagent's report or a task notice, never the report itself."""
+    if not text.startswith(("<task-notification", "<agent-message", "<teammate-message",
+                            "Another Claude session")):
+        return None
+    match = SUMMARY.search(text)
+    gist = (match.group(1) or match.group(2)).strip() if match else ""
+    return f"  · report back: {gist[:150]}" if gist else "  · a subagent reported back"
+
+
+def build_conversation(path):
+    """The session as talk: the user's messages in full; the agent's replies without
+    code blocks, long ones cut to their start and end; one line per tool call or
+    subagent report. Small enough for a cheap reader."""
+    out = []
+    with path.open("rb") as fh:
+        for raw in fh:
+            if b'"user"' not in raw and b'"assistant"' not in raw and b"queued_command" not in raw:
+                continue
+            try:
+                rec = json.loads(raw)
+            except json.JSONDecodeError:
+                continue
+            if rec.get("isSidechain"):
+                continue
+            when = (rec.get("timestamp") or "")[:16].replace("T", " ")
+            att = rec.get("attachment") or {}
+            raw_text = (att.get("prompt") if att.get("type") == "queued_command"
+                        else _text((rec.get("message") or {}).get("content")) if rec.get("type") == "user"
+                        else None)
+            if isinstance(raw_text, str):
+                report = _report_line(raw_text.strip())
+                if report:
+                    out.append(report)
+                    continue
+                text = _genuine_user_text({"type": "user", "message": {"content": raw_text},
+                                           "isMeta": rec.get("isMeta"),
+                                           "isCompactSummary": rec.get("isCompactSummary")})
+                if text:
+                    out.append(f"\n### USER [{when}]\n{text}\n")
+                continue
+            if rec.get("type") != "assistant":
+                continue
+            for block in (rec.get("message") or {}).get("content") or []:
+                if not isinstance(block, dict):
+                    continue
+                if block.get("type") == "tool_use":
+                    out.append(_tool_line(block))
+                elif block.get("type") == "text" and block.get("text", "").strip():
+                    reply = CODE_FENCE.sub("[code]", block["text"].strip())
+                    reply = re.sub(r"\n{3,}", "\n\n", reply)
+                    if len(reply) > 3000:
+                        reply = reply[:1800] + "\n[…]\n" + reply[-1000:]
+                    out.append(f"AGENT: {reply}\n")
+    return "\n".join(out)
+
+
+def cmd_extract(arg, conversation=False):
     cwd = Path(os.getcwd())
     project_dir = project_dir_for(cwd)
     if arg:
@@ -716,6 +787,13 @@ def cmd_extract(arg):
                 return 1
             path = found[0]
 
+    if conversation:
+        text = build_conversation(path)
+        target = handoff_dir(path.parent) / f"conversation-{path.stem}.md"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text, encoding="utf-8")
+        print(f"{target}\n~{len(text) // 3500}k tokens")
+        return 0
     print(build_extract(path))
     return 0
 
@@ -797,6 +875,37 @@ def build_extract(path, state=None):
     return "\n".join(out)
 
 
+def subagent_contexts(path, hours=6):
+    """Subagents of a session active in the last hours: name, model, context, idle
+    minutes. Read from the end of each one's own log."""
+    out = []
+    folder = path.parent / path.stem / "subagents"
+    for log in sorted(folder.glob("agent-*.jsonl"), key=lambda p: -p.stat().st_mtime):
+        if now().timestamp() - log.stat().st_mtime > hours * 3600:
+            break
+        with log.open("rb") as fh:
+            fh.seek(max(0, log.stat().st_size - 2_000_000))
+            last = None
+            for raw in fh:
+                if b'"usage"' in raw:
+                    try:
+                        rec = json.loads(raw)
+                    except json.JSONDecodeError:
+                        continue
+                    usage = (rec.get("message") or {}).get("usage")
+                    if usage:
+                        last = rec
+        if not last:
+            continue
+        usage = last["message"]["usage"]
+        ctx = sum(usage.get(k) or 0 for k in
+                  ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"))
+        idle = (now() - parse_ts(last.get("timestamp"))).total_seconds() / 60
+        out.append({"name": log.stem[len("agent-"):], "model": last["message"].get("model", ""),
+                    "context": ctx, "idle_minutes": round(idle)})
+    return out
+
+
 def cmd_status(arg=None):
     if arg:
         matches = [Path(arg)] if Path(arg).is_file() else list(PROJECTS.glob(f"*/{arg}*.jsonl"))
@@ -816,6 +925,7 @@ def cmd_status(arg=None):
         "reset_pays_off_after_turns": round(turns, 1) if turns is not None else None,
         "verdict": verdict,
         "major_agents": major, "cheap_agents": cheap, "work_phase": phase,
+        "subagent_contexts": subagent_contexts(current),
     }, indent=2))
     return 0
 
@@ -1161,7 +1271,8 @@ def main(argv):
     if cmd == "save-handoff":
         return cmd_save_handoff()
     if cmd == "extract":
-        return cmd_extract(rest[0] if rest else "")
+        args = [a for a in rest if a != "--conversation"]
+        return cmd_extract(args[0] if args else "", conversation="--conversation" in rest)
     if cmd == "status":
         return cmd_status(rest[0] if rest else None)
     if cmd == "cleanup":
