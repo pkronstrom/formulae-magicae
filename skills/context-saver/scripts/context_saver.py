@@ -6,7 +6,7 @@ Usage:
   context_saver.py session-start         SessionStart hook for source "clear" (stdin as above)
   context_saver.py save-handoff          store the handoff text from stdin for this project
   context_saver.py extract [SESSION]     essentials of a previous session, from its transcript
-  context_saver.py status                what the guard sees for the current session, as JSON
+  context_saver.py status [SESSION]      what the guard sees for a session (default: this one), as JSON
   context_saver.py cleanup [--into=BRANCH ...] [--stale-days=N]
                                  suggest cleanups for this repo; deletes nothing
   context_saver.py calibrate [--days=30] [--limit=40] [--project=DIR] [--quiet]
@@ -780,16 +780,24 @@ def build_extract(path, state=None):
     return "\n".join(out)
 
 
-def cmd_status():
-    current = current_transcript(os.getcwd())
+def cmd_status(arg=None):
+    if arg:
+        matches = [Path(arg)] if Path(arg).is_file() else list(PROJECTS.glob(f"*/{arg}*.jsonl"))
+        current = matches[0] if len(matches) == 1 else None
+    else:
+        current = current_transcript(os.getcwd())
     if not current:
+        print("cannot tell which session this is; pass its id (or a prefix)", file=sys.stderr)
         return 1
     state = blank_state()
     scan(current, state)
     verdict, major, cheap, phase = assess(state, os.getcwd())
+    turns, _, _ = break_even(state)
     print(json.dumps({
         "session": current.stem, "context": state["ctx"], "window": window_size(state),
-        "last_turn": state["last_ts"], "verdict": verdict,
+        "model": state["model"], "last_turn": state["last_ts"],
+        "reset_pays_off_after_turns": round(turns, 1) if turns is not None else None,
+        "verdict": verdict,
         "major_agents": major, "cheap_agents": cheap, "work_phase": phase,
     }, indent=2))
     return 0
@@ -1131,14 +1139,14 @@ def main(argv):
         if cmd == "session-start":
             return cmd_session_start()
     except Exception as exc:  # a hook must never break the user's prompt
-        print(f"prime {cmd}: {exc}", file=sys.stderr)
+        print(f"context-saver {cmd}: {exc}", file=sys.stderr)
         return 0
     if cmd == "save-handoff":
         return cmd_save_handoff()
     if cmd == "extract":
         return cmd_extract(rest[0] if rest else "")
     if cmd == "status":
-        return cmd_status()
+        return cmd_status(rest[0] if rest else None)
     if cmd == "cleanup":
         return cmd_cleanup(rest)
     if cmd == "calibrate":
