@@ -83,6 +83,7 @@ FRESH_TOKENS = _setting("FRESH_TOKENS", 40_000)    # F: a primed session's first
 RELEARN_TOKENS = _setting("RELEARN_TOKENS", 50_000)  # R: what a fresh start re-reads
 WRITE_PRICE = _setting("WRITE_PRICE", 2.0)   # cache write vs plain input (1h cache; 5 min: 1.25)
 READ_PRICE = _setting("READ_PRICE", 0.1)     # cache read vs plain input
+MAX_PAYOFF_TURNS = _setting("MAX_PAYOFF_TURNS", 30)  # no nudge when a reset pays off later
 FIRST_SCAN_BYTES = 40_000_000  # first look at a huge transcript reads only its tail
 MAJOR_MINUTES = 10  # a non-cheap subagent running longer than this is "major"
 CHEAP_FLIP_MINUTES = 5  # least time between nudges even when the moment turns cheap
@@ -369,42 +370,53 @@ def assess(state, cwd):
     return verdict, major, cheap, phases
 
 
+def fmt_minutes(minutes):
+    if minutes < 90:
+        return f"{minutes:.0f} min"
+    return f"{minutes / 60:.0f} h" if minutes < 48 * 60 else f"{minutes / 1440:.0f} days"
+
+
 def nudge_text(state, cwd):
+    """The nudge, one fact per line, or None when a reset would not pay off soon."""
     verdict, major, cheap, phase = assess(state, cwd)
+    turns, cost, saving = break_even(state)
+    if turns is None or turns > MAX_PAYOFF_TURNS:
+        return verdict, None
     pct = 100 * state["ctx"] / window_size(state)
-    lines = [f"[context-saver] Context is {state['ctx'] // 1000}k tokens ({pct:.0f}% of the window)."]
+    basis = "calibrated" if CAL else "default estimates"
+    lines = [
+        f"[context-saver] Context {state['ctx'] // 1000}k ({pct:.0f}% of the window). "
+        f"A fresh session would pay for itself after ~{turns:.0f} turns.",
+        f"  cost: a one-off cache write worth ~{cost / 1000:.0f}k input tokens; "
+        f"saving: ~{saving / 1000:.0f}k per turn after that ({basis})",
+    ]
     if major:
-        lines.append("Major subagents still running: " + "; ".join(major) + ".")
+        lines.append("  still running, result lost on /clear: " + "; ".join(major))
     if cheap:
-        lines.append("Cheap subagents running (can be noted and stopped): " + "; ".join(cheap) + ".")
+        lines.append("  still running, cheap (note and stop in the handoff): " + "; ".join(cheap))
     for repo, p in phase.items():
         if p == "unknown":
-            lines.append(f"Work in {Path(repo).name}: git did not answer; state unknown.")
+            lines.append(f"  work: {Path(repo).name}, git did not answer")
         elif p:
-            lines.append(f"Work in {Path(repo).name}: {p[0]} uncommitted files, "
-                         f"last commit {p[1]:.0f} min ago.")
-    turns, cost, saving = break_even(state)
-    if turns is not None:
-        basis = "calibrated" if CAL else "default estimates"
-        lines.append(f"A reset costs ~{cost / 1000:.0f}k once and saves ~{saving / 1000:.0f}k per "
-                     f"turn: it pays off after ~{turns:.0f} turns ({basis}).")
+            lines.append(f"  work: {Path(repo).name}, {p[0]} uncommitted files, "
+                         f"last commit {fmt_minutes(p[1])} ago")
     signals = []
     if sum(state.get("corrections", [])) >= 3:
         signals.append(f"{sum(state['corrections'])} of the last 10 prompts read as corrections")
     if state.get("compactions", 0) >= 2:
         signals.append(f"{state['compactions']} compactions so far")
     if signals:
-        lines.append("Quality signals: " + "; ".join(signals) + ".")
+        lines.append("  quality: " + "; ".join(signals))
     advice = {
-        "cheap": f"This is a cheap moment: offer the user, in one line, to run `{CMD} handoff` "
-                 "and then /clear. Do not interrupt a task in progress to do it.",
-        "soon": "Not yet a checkpoint: at the next commit or finished step, offer in one line "
-                f"to run `{CMD} handoff` and then /clear.",
-        "wait": "Not a cheap moment while major subagents run; when they have reported, "
-                f"offer in one line to run `{CMD} handoff` and then /clear.",
+        "cheap": f"→ Cheap moment: offer in one line to run `{CMD} handoff`, then /clear. "
+                 "Do not interrupt a task in progress for it.",
+        "soon": f"→ Not a checkpoint yet: at the next commit or finished step, offer in one line "
+                f"to run `{CMD} handoff`, then /clear.",
+        "wait": f"→ Major subagents are running: once they report, offer in one line to run "
+                f"`{CMD} handoff`, then /clear.",
     }[verdict]
     lines.append(advice)
-    return verdict, " ".join(lines)
+    return verdict, "\n".join(lines)
 
 
 # --- state ------------------------------------------------------------------
@@ -532,7 +544,7 @@ def cmd_guard():
         verdict, text = nudge_text(state, data.get("cwd") or os.getcwd())
         minutes = (now() - nudged).total_seconds() / 60 if nudged else None
         turned_cheap = verdict == "cheap" and state["verdict"] != "cheap"
-        if due or (turned_cheap and minutes >= CHEAP_FLIP_MINUTES):
+        if text and (due or (turned_cheap and minutes >= CHEAP_FLIP_MINUTES)):
             state["nudged_at"] = now().isoformat()
             out = {"hookSpecificOutput": {
                 "hookEventName": "UserPromptSubmit", "additionalContext": text}}
@@ -1017,20 +1029,29 @@ def cmd_calibrate(args):
     if quiet:
         return 0
     f_, r_, w_ = result["fresh_tokens"], result["relearn_tokens"], result["write_price"]
+    def payoff(ctx):
+        return (f_ + r_) * w_ / ((ctx - f_) * 0.1)
+
+    rates = ", ".join(f"{k}: {f'{v[0]:.1%}' if v[0] is not None else '-'} of {v[1]} prompts"
+                      for k, v in result["correction_rate"].items())
     print("\n".join([
-        f"# Calibration from {used} sessions (largest {limit}, last {days} days)",
-        f"saved to {CAL_PATH}", "",
-        f"cache lifetime in use: {'1 hour' if one_hour else '5 minutes'} "
-        f"(write {w_}x, read 0.1x plain input)",
-        f"F, fresh start: {f_ // 1000}k (median first context + ~3k extract)",
-        f"R, re-learning: {r_ // 1000}k (median growth over the first 15 calls; "
-        "an upper bound, it includes real work)",
-        f"breaks with a large context: {breaks}, re-writing {rewritten / 1e6:.1f}M tokens in total",
-        f"turns between breaks: median {result['turns_between_breaks_median']}",
-        "correction rate by context size: " + ", ".join(
-            f"{k} {v[0] if v[0] is not None else '-'} (n={v[1]})"
-            for k, v in result["correction_rate"].items()),
-        f"break-even while warm at 300k context: ~{(f_ + r_) * w_ / ((300_000 - f_) * 0.1):.0f} turns",
+        f"Calibrated from {used} sessions (the largest {limit} of the last {days} days).",
+        f"Saved to {CAL_PATH}.", "",
+        "What a reset costs",
+        f"  A primed fresh session starts at ~{f_ // 1000}k tokens and re-reads up to "
+        f"~{r_ // 1000}k more while it gets going.",
+        f"  Your cache lives {'1 hour' if one_hour else '5 minutes'}: writing it costs {w_}x "
+        "plain input, reading it 0.1x.", "",
+        "When a reset pays off (cache still warm)",
+        f"  at 200k context: after ~{payoff(200_000):.0f} turns; at 400k: ~{payoff(400_000):.0f}; "
+        f"at 700k: ~{payoff(700_000):.0f}.",
+        f"  The hook stays quiet while it would take more than {MAX_PAYOFF_TURNS:.0f} turns.", "",
+        "What breaks cost you",
+        f"  {breaks} times a large session sat idle past the cache and was resumed, "
+        f"re-writing {rewritten / 1e6:.1f}M tokens.",
+        f"  Median {result['turns_between_breaks_median'] or 0:.0f} turns between such breaks.", "",
+        "Accuracy at long contexts (weak signal: prompts that read as corrections)",
+        f"  {rates}",
     ]))
     return 0
 

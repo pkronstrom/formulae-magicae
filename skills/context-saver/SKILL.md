@@ -142,7 +142,8 @@ handoff is a good moment to offer this, because the work is at a checkpoint.
 ## Settings
 
 The hooks read environment variables: `CONTEXT_SAVER_CACHE_MINUTES` (55),
-`CONTEXT_SAVER_GUARD_TOKENS` (100000), `CONTEXT_SAVER_SUGGEST_PCT` (60), `CONTEXT_SAVER_CONTEXT_WINDOW`
+`CONTEXT_SAVER_GUARD_TOKENS` (100000), `CONTEXT_SAVER_SUGGEST_PCT` (60),
+`CONTEXT_SAVER_MAX_PAYOFF_TURNS` (30: no nudge while a reset would take longer to pay off), `CONTEXT_SAVER_CONTEXT_WINDOW`
 (inferred: 1M once the context has passed 200k, else 200k),
 `CONTEXT_SAVER_NUDGE_MINUTES` (20), the cost model `CONTEXT_SAVER_FRESH_TOKENS`,
 `CONTEXT_SAVER_RELEARN_TOKENS`, `CONTEXT_SAVER_WRITE_PRICE`, `CONTEXT_SAVER_READ_PRICE`

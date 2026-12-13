@@ -97,6 +97,12 @@ def test_nudge_names_running_major_subagent_and_command(env):
     assert "deep port" in text and "Major" in text and "/context-saver:context-saver handoff" in text
 
 
+def test_no_nudge_while_a_reset_would_not_pay_off(env):
+    env["env"]["CONTEXT_SAVER_SUGGEST_PCT"] = "1"
+    path = write_transcript(env, "s9", [assistant(1, 60_000)])
+    assert hook(env, "guard", "s9", path) is None
+
+
 def test_finished_subagent_is_not_running(env):
     launch = assistant(30, 700_000, [{"type": "tool_use", "id": "toolu_B2", "name": "Agent",
                                       "input": {"description": "deep port", "model": "opus"}}])
@@ -191,7 +197,7 @@ def test_calibrate_measures_breaks_and_saves(env):
     write_transcript(env, "long", records)
     out = run(env, "calibrate", "--days=1")
     assert out.returncode == 0, out.stderr
-    assert "breaks with a large context: 1" in out.stdout
+    assert "1 times a large session" in out.stdout
     saved = json.loads((Path(env["env"]["CONTEXT_SAVER_STATE_DIR"]) / "calibration.json").read_text())
     assert saved["sessions"] == 1 and saved["fresh_tokens"] > 150_000
 
