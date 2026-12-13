@@ -132,6 +132,23 @@ def test_extract_keeps_final_reply_whole_and_points_at_subagent_logs(env):
     assert "Should I commit and install it?" in out.stdout and str(log) in out.stdout
 
 
+def test_background_shell_counts_as_running_until_its_notice(env):
+    launch = assistant(5, 700_000, [{"type": "tool_use", "id": "toolu_D4", "name": "Bash",
+                                     "input": {"command": "tour", "description": "daylight tour",
+                                               "run_in_background": True}}])
+    started = {"type": "user", "timestamp": ts(5), "message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "toolu_D4",
+         "content": "Command running in background with ID: b123"}]}}
+    path = write_transcript(env, "s8", [launch, started, assistant(1, 700_000)])
+    text = hook(env, "guard", "s8", path)["hookSpecificOutput"]["additionalContext"]
+    assert "daylight tour" in text and "background shell" in text
+    stop = assistant(1, 700_000, [{"type": "tool_use", "id": "toolu_E5", "name": "TaskStop",
+                                   "input": {"task_id": "b123"}}])
+    stopped = write_transcript(env, "s10", [launch, started, stop, assistant(1, 700_000)])
+    out = hook(env, "guard", "s10", stopped)
+    assert out is None or "daylight tour" not in out["hookSpecificOutput"]["additionalContext"]
+
+
 def test_finished_subagent_is_not_running(env):
     launch = assistant(30, 700_000, [{"type": "tool_use", "id": "toolu_B2", "name": "Agent",
                                       "input": {"description": "deep port", "model": "opus"}}])

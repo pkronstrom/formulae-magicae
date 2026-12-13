@@ -119,6 +119,7 @@ CMD = skill_command()
 TOOL_USE_ID = re.compile(r"<tool-use-id>(toolu_[A-Za-z0-9]+)</tool-use-id>")
 TASK_STATUS = re.compile(r"<status>(completed|failed|killed|stopped|cancelled)</status>")
 AGENT_ID = re.compile(r"agentId:\s*([A-Za-z0-9]+)")
+SHELL_ID = re.compile(r"running in background with ID:\s*([A-Za-z0-9]+)")
 TEAMMATE = re.compile(r'<teammate-message teammate_id="([^"]+)"')
 
 
@@ -157,6 +158,7 @@ def blank_state():
         "edited": [],          # recent Edit/Write paths, newest last
         "compactions": 0,
         "model": "",           # main-thread model, for its cache-read price
+        "cwd": None,           # the session's working directory, last seen
         "corrections": [],     # last 10 user prompts: 1 if it read as a correction
     }
 
@@ -210,6 +212,8 @@ def _scan_line(raw, state):
         return
     if rec.get("isSidechain"):
         return
+    if rec.get("cwd"):
+        state["cwd"] = rec["cwd"]
     if rec.get("type") == "system" and rec.get("subtype") == "compact_boundary":
         state["compactions"] += 1
         return
@@ -249,6 +253,12 @@ def _scan_line(raw, state):
                     "name": inp.get("name") or "",
                     "started": rec.get("timestamp"),
                 }
+            elif block.get("name") == "Bash" and inp.get("run_in_background"):
+                state["agents"][block.get("id")] = {
+                    "description": inp.get("description") or inp.get("command", "")[:60],
+                    "type": "background shell", "model": "", "name": "",
+                    "started": rec.get("timestamp"),
+                }
             elif block.get("name") in ("Edit", "Write", "NotebookEdit") and inp.get("file_path"):
                 state["edited"] = ([p for p in state["edited"] if p != inp["file_path"]]
                                    + [inp["file_path"]])[-30:]
@@ -260,7 +270,13 @@ def _scan_line(raw, state):
         for block in content if isinstance(content, list) else []:
             if isinstance(block, dict) and block.get("type") == "tool_result":
                 tid = block.get("tool_use_id")
-                if tid in state["agents"]:
+                if tid in state["agents"] and state["agents"][tid]["type"] == "background shell":
+                    match = SHELL_ID.search(_text(block.get("content")))
+                    if match:  # so a TaskStop by this id closes it
+                        state["agent_ids"][match.group(1)] = tid
+                    elif block.get("is_error"):  # it never started
+                        _close_agent(state, tid)
+                elif tid in state["agents"]:
                     result = _text(block.get("content"))
                     match = AGENT_ID.search(result)
                     launched = "launched" in result or "in the background" in result
@@ -292,7 +308,8 @@ def window_size(state):
 # --- judging the moment -----------------------------------------------------
 
 def is_cheap_agent(agent):
-    return agent["model"] == "haiku" or agent["type"].startswith("bureau:")
+    return (agent["model"] == "haiku" or agent["type"].startswith("bureau:")
+            or agent["type"] == "background shell")
 
 
 def running_agents(state):
@@ -791,7 +808,7 @@ def cmd_status(arg=None):
         return 1
     state = blank_state()
     scan(current, state)
-    verdict, major, cheap, phase = assess(state, os.getcwd())
+    verdict, major, cheap, phase = assess(state, state["cwd"] or os.getcwd())
     turns, _, _ = break_even(state)
     print(json.dumps({
         "session": current.stem, "context": state["ctx"], "window": window_size(state),
