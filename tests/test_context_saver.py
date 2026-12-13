@@ -105,6 +105,16 @@ def test_no_nudge_while_a_reset_would_not_pay_off(env):
     assert hook(env, "guard", "s9", path) is None
 
 
+def test_cheaper_cache_reads_make_a_reset_pay_off_later(env):
+    # 200k: at the standard 0.1x read a reset pays off in ~11 turns; at Opus 5.5's 0.05x, ~22
+    standard = write_transcript(env, "std", [assistant(1, 200_000)])
+    assert hook(env, "guard", "std", standard) is not None
+    opus = assistant(1, 200_000)
+    opus["message"]["model"] = "claude-opus-5-5"
+    cheap_reads = write_transcript(env, "opus", [opus])
+    assert hook(env, "guard", "opus", cheap_reads) is None
+
+
 def test_extract_keeps_final_reply_whole_and_points_at_subagent_logs(env):
     launch = assistant(30, 300_000, [{"type": "tool_use", "id": "toolu_C3", "name": "Agent",
                                       "input": {"description": "deep port", "model": "opus"}}])

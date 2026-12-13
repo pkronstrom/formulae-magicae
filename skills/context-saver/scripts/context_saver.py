@@ -81,7 +81,18 @@ NUDGE_MINUTES = _setting("NUDGE_MINUTES", 20)
 FRESH_TOKENS = _setting("FRESH_TOKENS", 40_000)    # F: a primed session's first context
 RELEARN_TOKENS = _setting("RELEARN_TOKENS", 50_000)  # R: what a fresh start re-reads
 WRITE_PRICE = _setting("WRITE_PRICE", 2.0)   # cache write vs plain input (1h cache; 5 min: 1.25)
-READ_PRICE = _setting("READ_PRICE", 0.1)     # cache read vs plain input
+# Cache reads vs plain input, per model (platform.claude.com/docs/en/about-claude/pricing,
+# checked 2026-12-13); every other model reads at 0.1x. CONTEXT_SAVER_READ_PRICE overrides.
+READ_PRICES = {"fable-5-1": 0.025, "fable-5-2": 0.025, "mythos-5-1": 0.025, "mythos-5-2": 0.025,
+               "opus-5-5": 0.05, "sonnet-5-5": 0.05}
+
+
+def read_price(model):
+    if os.environ.get("CONTEXT_SAVER_READ_PRICE"):
+        return _setting("READ_PRICE", 0.1)
+    return next((v for k, v in READ_PRICES.items() if k in (model or "")), 0.1)
+
+
 MAX_PAYOFF_TURNS = _setting("MAX_PAYOFF_TURNS", 20)  # nudge once a reset pays off this soon
 FIRST_SCAN_BYTES = 40_000_000  # first look at a huge transcript reads only its tail
 MAJOR_MINUTES = 10  # a non-cheap subagent running longer than this is "major"
@@ -145,6 +156,7 @@ def blank_state():
         "verdict": None,
         "edited": [],          # recent Edit/Write paths, newest last
         "compactions": 0,
+        "model": "",           # main-thread model, for its cache-read price
         "corrections": [],     # last 10 user prompts: 1 if it read as a correction
     }
 
@@ -219,6 +231,8 @@ def _scan_line(raw, state):
             usage.get(k) or 0
             for k in ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
         )
+        if msg.get("model", "").startswith("claude-"):
+            state["model"] = msg["model"]
         if ctx:
             state["ctx"] = ctx
             state["max_ctx"] = max(state["max_ctx"], ctx)
@@ -347,7 +361,7 @@ def at_checkpoint(phases):
 
 def break_even(state):
     """Turns until a reset pays for itself while the cache is warm, or None."""
-    saving = (state["ctx"] - FRESH_TOKENS) * READ_PRICE
+    saving = (state["ctx"] - FRESH_TOKENS) * read_price(state.get("model"))
     if saving <= 0:
         return None, 0, 0
     cost = (FRESH_TOKENS + RELEARN_TOKENS) * WRITE_PRICE
@@ -978,6 +992,7 @@ def _session_calls(path):
                 seen.add(msg["id"])
             created = usage.get("cache_creation") or {}
             calls.append({
+                "model": msg.get("model") or "",
                 "ts": parse_ts(rec.get("timestamp")),
                 "ctx": sum(usage.get(k) or 0 for k in
                            ("input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")),
@@ -1000,7 +1015,7 @@ def cmd_calibrate(args):
              if "subagents" not in p.parts and p.stat().st_mtime > cutoff]
     files = sorted(files, key=lambda p: p.stat().st_size, reverse=True)[:limit]
 
-    first, growth, w1h, w5m, horizons = [], [], 0, 0, []
+    first, growth, w1h, w5m, horizons, models = [], [], 0, 0, [], {}
     breaks = rewritten = used = 0
     buckets = {"<100k": [0, 0], "100-300k": [0, 0], ">300k": [0, 0]}
     for path in files:
@@ -1011,6 +1026,9 @@ def cmd_calibrate(args):
         first.append(calls[0]["ctx"])
         if len(calls) >= 15:
             growth.append(calls[14]["ctx"] - calls[0]["ctx"])
+        for c in calls:
+            if c["model"].startswith("claude-"):
+                models[c["model"]] = models.get(c["model"], 0) + 1
         w1h += sum(c["w1h"] for c in calls)
         w5m += sum(c["w5m"] for c in calls)
         since_break = 0
@@ -1034,13 +1052,14 @@ def cmd_calibrate(args):
         print("no sessions with enough turns to calibrate from", file=sys.stderr)
         return 1
     one_hour = w1h >= w5m
+    model = max(models, key=models.get) if models else ""
     result = {
         "measured_at": now().isoformat(),
         "sessions": used,
         "fresh_tokens": int(_median(first) + 3_000),  # + a typical extract
         "relearn_tokens": int(_median(growth) or RELEARN_TOKENS),
         "write_price": 2.0 if one_hour else 1.25,
-        "read_price": 0.1,
+        "model": model,
         "cache_minutes": 55 if one_hour else 4,
         "breaks_on_large_context": breaks,
         "tokens_rewritten_after_breaks": rewritten,
@@ -1054,8 +1073,9 @@ def cmd_calibrate(args):
     if quiet:
         return 0
     f_, r_, w_ = result["fresh_tokens"], result["relearn_tokens"], result["write_price"]
+    rp = read_price(model)
     def payoff(ctx):
-        return (f_ + r_) * w_ / ((ctx - f_) * 0.1)
+        return (f_ + r_) * w_ / ((ctx - f_) * rp)
 
     rates = ", ".join(f"{k}: {f'{v[0]:.1%}' if v[0] is not None else '-'} of {v[1]} prompts"
                       for k, v in result["correction_rate"].items())
@@ -1066,7 +1086,7 @@ def cmd_calibrate(args):
         f"  A primed fresh session starts at ~{f_ // 1000}k tokens and re-reads up to "
         f"~{r_ // 1000}k more while it gets going.",
         f"  Your cache lives {'1 hour' if one_hour else '5 minutes'}: writing it costs {w_}x "
-        "plain input, reading it 0.1x.", "",
+        f"plain input, reading it {rp}x ({model or 'unknown model'}, the one you use most).", "",
         "When a reset pays off (cache still warm)",
         f"  at 200k context: after ~{payoff(200_000):.0f} turns; at 400k: ~{payoff(400_000):.0f}; "
         f"at 700k: ~{payoff(700_000):.0f}.",
