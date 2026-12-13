@@ -1,0 +1,210 @@
+"""context-saver: the cache guard, the nudge, auto-prime after /clear, extract and cleanup."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+
+SAVER = Path(__file__).resolve().parents[1] / "skills/context-saver/scripts/context_saver.py"
+
+
+def ts(minutes_ago: float) -> str:
+    when = datetime.now(timezone.utc) - timedelta(minutes=minutes_ago)
+    return when.isoformat().replace("+00:00", "Z")
+
+
+def assistant(minutes_ago, ctx, content=None):
+    return {
+        "type": "assistant", "timestamp": ts(minutes_ago),
+        "message": {"role": "assistant", "content": content or [{"type": "text", "text": "ok"}],
+                    "usage": {"input_tokens": 10, "cache_read_input_tokens": ctx - 10,
+                              "cache_creation_input_tokens": 0}},
+    }
+
+
+def user(minutes_ago, text):
+    return {"type": "user", "timestamp": ts(minutes_ago),
+            "message": {"role": "user", "content": text}}
+
+
+@pytest.fixture
+def env(tmp_path):
+    projects = tmp_path / "projects"
+    cwd = tmp_path / "repo"
+    cwd.mkdir()
+    env = dict(os.environ)
+    env.update(
+        CLAUDE_PROJECTS_DIR=str(projects),
+        CLAUDE_SESSIONS_DIR=str(tmp_path / "sessions"),
+        CONTEXT_SAVER_STATE_DIR=str(tmp_path / "state"),
+        CONTEXT_SAVER_COMMAND="/context-saver:context-saver",
+        CONTEXT_SAVER_CONTEXT_WINDOW="1000000",
+        CONTEXT_SAVER_AUTOCALIBRATE="0",
+    )
+    project_dir = projects / ("-" + str(cwd).strip("/").replace("/", "-").replace(".", "-").replace("_", "-"))
+    project_dir.mkdir(parents=True)
+    return {"env": env, "cwd": cwd, "dir": project_dir}
+
+
+def write_transcript(env, session, records):
+    path = env["dir"] / f"{session}.jsonl"
+    path.write_text("".join(json.dumps(r) + "\n" for r in records))
+    return path
+
+
+def run(env, *args, stdin=None):
+    return subprocess.run([sys.executable, str(SAVER), *args], input=stdin, text=True,
+                          capture_output=True, cwd=env["cwd"], env=env["env"])
+
+
+def hook(env, command, session, path):
+    payload = json.dumps({"session_id": session, "transcript_path": str(path), "cwd": str(env["cwd"])})
+    result = run(env, command, stdin=payload)
+    assert result.returncode == 0, result.stderr
+    return json.loads(result.stdout) if result.stdout.strip() else None
+
+
+def test_guard_blocks_once_after_cache_expiry_then_lets_through(env):
+    path = write_transcript(env, "s1", [user(90, "hi"), assistant(80, 400_000)])
+    first = hook(env, "guard", "s1", path)
+    assert first["decision"] == "block"
+    assert "400k" in first["reason"] and "/clear" in first["reason"]
+    assert hook(env, "guard", "s1", path) is None or "decision" not in hook(env, "guard", "s1", path)
+
+
+def test_guard_ignores_small_or_warm_sessions(env):
+    small = write_transcript(env, "s2", [assistant(120, 20_000)])
+    assert hook(env, "guard", "s2", small) is None
+    warm = write_transcript(env, "s3", [assistant(5, 400_000)])
+    assert hook(env, "guard", "s3", warm) is None
+
+
+def test_nudge_names_running_major_subagent_and_command(env):
+    launch = assistant(30, 700_000, [{"type": "tool_use", "id": "toolu_A1", "name": "Agent",
+                                      "input": {"description": "deep port", "model": "opus"}}])
+    launched = {"type": "user", "timestamp": ts(30), "message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "toolu_A1",
+         "content": "Async agent launched successfully. agentId: abc123"}]}}
+    path = write_transcript(env, "s4", [launch, launched, assistant(1, 700_000)])
+    out = hook(env, "guard", "s4", path)
+    text = out["hookSpecificOutput"]["additionalContext"]
+    assert "deep port" in text and "Major" in text and "/context-saver:context-saver handoff" in text
+
+
+def test_finished_subagent_is_not_running(env):
+    launch = assistant(30, 700_000, [{"type": "tool_use", "id": "toolu_B2", "name": "Agent",
+                                      "input": {"description": "deep port", "model": "opus"}}])
+    launched = {"type": "user", "timestamp": ts(30), "message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "toolu_B2", "content": "agentId: def456"}]}}
+    done = user(2, "<task-notification><tool-use-id>toolu_B2</tool-use-id>"
+                   "<status>completed</status></task-notification>")
+    path = write_transcript(env, "s5", [launch, launched, done, assistant(1, 700_000)])
+    text = hook(env, "guard", "s5", path)["hookSpecificOutput"]["additionalContext"]
+    assert "deep port" not in text
+
+
+def test_clear_primes_from_the_session_this_process_ran(env):
+    old = write_transcript(env, "old", [user(30, "make the hunters chase"), assistant(29, 300_000)])
+    write_transcript(env, "other", [user(1, "unrelated parallel work"), assistant(1, 300_000)])
+    hook(env, "guard", "old", old)  # the old session's last prompt records it
+    new = write_transcript(env, "new", [])
+    out = hook(env, "session-start", "new", new)
+    text = out["hookSpecificOutput"]["additionalContext"]
+    assert "make the hunters chase" in text and "unrelated parallel work" not in text
+
+
+def test_clear_loads_saved_handoff_once(env):
+    old = write_transcript(env, "old", [assistant(2, 300_000)])
+    hook(env, "guard", "old", old)
+    saved = run(env, "save-handoff", stdin="Goal: ship the valley.")
+    assert saved.returncode == 0, saved.stderr
+    new = write_transcript(env, "new", [])
+    text = hook(env, "session-start", "new", new)["hookSpecificOutput"]["additionalContext"]
+    assert "Goal: ship the valley." in text
+    assert not (env["dir"] / "context-saver" / "handoff-old.md").exists()
+
+
+def test_extract_skips_noise(env):
+    old = write_transcript(env, "old", [
+        user(10, "real request"),
+        user(9, "<task-notification>XYZZY-relay</task-notification>"),
+        assistant(8, 100_000, [{"type": "text", "text": "the reply"}]),
+    ])
+    out = run(env, "extract", str(old))
+    assert out.returncode == 0, out.stderr
+    assert "real request" in out.stdout and "XYZZY-relay" not in out.stdout and "the reply" in out.stdout
+
+
+def test_cleanup_lists_merged_worktree_and_deletes_nothing(env, tmp_path):
+    repo = env["cwd"]
+    git = lambda *a, cwd=repo: subprocess.run(["git", "-C", str(cwd), *a], check=True,
+                                              capture_output=True, text=True)
+    git("init", "-q", "-b", "main")
+    git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "root")
+    wt = tmp_path / "wt"
+    git("worktree", "add", "-q", "-b", "done", str(wt))
+    out = run(env, "cleanup")
+    assert out.returncode == 0, out.stderr
+    assert "git worktree remove" in out.stdout and str(wt) in out.stdout
+    assert wt.exists()
+
+
+def test_foreground_result_mentioning_an_agent_id_closes_the_agent(env):
+    launch = assistant(30, 700_000, [{"type": "tool_use", "id": "toolu_C3", "name": "Agent",
+                                      "input": {"description": "relay", "model": "opus"}}])
+    result = {"type": "user", "timestamp": ts(29), "message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "toolu_C3", "content": "Done. worker agentId: zz9"}]}}
+    path = write_transcript(env, "s6", [launch, result, assistant(1, 700_000)])
+    text = hook(env, "guard", "s6", path)["hookSpecificOutput"]["additionalContext"]
+    assert "relay" not in text
+
+
+def test_clear_without_a_process_record_does_not_guess_between_sessions(env):
+    write_transcript(env, "a", [user(5, "work in a"), assistant(5, 300_000)])
+    write_transcript(env, "b", [user(4, "work in b"), assistant(4, 300_000)])
+    new = write_transcript(env, "new", [])
+    text = hook(env, "session-start", "new", new)["hookSpecificOutput"]["additionalContext"]
+    assert "Could not tell" in text and "work in" not in text
+
+
+def test_cleanup_keeps_worktree_with_untracked_files(env, tmp_path):
+    repo = env["cwd"]
+    git = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True)
+    git("init", "-q", "-b", "main")
+    git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "root")
+    wt = tmp_path / "wt"
+    git("worktree", "add", "-q", "-b", "wip", str(wt))
+    (wt / "new-work.txt").write_text("not committed")
+    out = run(env, "cleanup")
+    assert "git worktree remove" not in out.stdout and "untracked files only" in out.stdout
+
+
+def test_calibrate_measures_breaks_and_saves(env):
+    records = [user(300, "start")] + [assistant(300 - i, 150_000 + i * 1000) for i in range(20)]
+    records.append(assistant(100, 200_000))  # a two-hour break with a large context
+    write_transcript(env, "long", records)
+    out = run(env, "calibrate", "--days=1")
+    assert out.returncode == 0, out.stderr
+    assert "breaks with a large context: 1" in out.stdout
+    saved = json.loads((Path(env["env"]["CONTEXT_SAVER_STATE_DIR"]) / "calibration.json").read_text())
+    assert saved["sessions"] == 1 and saved["fresh_tokens"] > 150_000
+
+
+def test_completion_queued_mid_turn_closes_the_agent(env):
+    launch = assistant(30, 700_000, [{"type": "tool_use", "id": "toolu_D4", "name": "Agent",
+                                      "input": {"description": "deep review", "model": "opus"}}])
+    launched = {"type": "user", "timestamp": ts(30), "message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "toolu_D4",
+         "content": "Async agent launched successfully. agentId: q1"}]}}
+    queued = {"type": "attachment", "timestamp": ts(3), "attachment": {"type": "queued_command",
+              "prompt": "<task-notification><tool-use-id>toolu_D4</tool-use-id>"
+                        "<status>completed</status></task-notification>"}}
+    path = write_transcript(env, "s7", [launch, launched, queued, assistant(1, 700_000)])
+    text = hook(env, "guard", "s7", path)["hookSpecificOutput"]["additionalContext"]
+    assert "deep review" not in text

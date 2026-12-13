@@ -44,6 +44,8 @@ contents:
       name: skill-retro
     - path: skills/session-retro/
       name: session-retro
+    - path: skills/context-saver/
+      name: context-saver
     - path: skills/harness-security-audit/
       name: harness-security-audit
     - path: skills/neuralyzer/

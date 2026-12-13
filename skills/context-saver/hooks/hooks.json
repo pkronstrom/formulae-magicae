@@ -1,0 +1,28 @@
+{
+  "description": "context-saver: warn once before an expired cache re-writes a large context; judge cheap moments to hand off; load the handoff after /clear.",
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/context_saver.py\" guard",
+            "timeout": 15
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/context_saver.py\" session-start",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  }
+}

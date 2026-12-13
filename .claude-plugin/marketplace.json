@@ -128,6 +128,12 @@
       "version": "1.0.0"
     },
     {
+      "name": "context-saver",
+      "source": "./skills/context-saver",
+      "description": "Keep long, subagent-heavy sessions cheap: warn before an expired cache re-writes a large context, hand off at cheap moments, and prime a fresh session from the old log.",
+      "version": "1.0.0"
+    },
+    {
       "name": "harness-security-audit",
       "source": "./skills/harness-security-audit",
       "description": "Audit the live Claude Code and Codex setup with a pinned AgentShield scan and triage what matters.",
