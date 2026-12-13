@@ -278,3 +278,17 @@ def test_conversation_keeps_talk_and_tool_names_not_reports(env):
     brief = run(env, "extract", "--conversation", "--detail=user", str(old))
     text = Path(brief.stdout.splitlines()[0]).read_text()
     assert "make the lake round" in text and "Edit:" not in text and "Lake done" not in text
+
+
+def test_pre_compact_saves_talk_and_steers_summary_then_compact_start_points_at_it(env):
+    path = write_transcript(env, "s11", [user(5, "keep the shoreline round"), assistant(4, 300_000)])
+    payload = json.dumps({"session_id": "s11", "transcript_path": str(path), "cwd": str(env["cwd"]),
+                          "trigger": "auto", "custom_instructions": None})
+    out = run(env, "pre-compact", stdin=payload)
+    assert out.returncode == 0, out.stderr
+    saved = env["dir"] / "context-saver" / "conversation-s11-talk.md"
+    assert "keep the shoreline round" in saved.read_text()
+    assert str(saved) in out.stdout and "own words" in out.stdout
+    start = run(env, "session-start", stdin=json.dumps(
+        {"session_id": "s11", "transcript_path": str(path), "cwd": str(env["cwd"]), "source": "compact"}))
+    assert str(saved) in json.loads(start.stdout)["hookSpecificOutput"]["additionalContext"]

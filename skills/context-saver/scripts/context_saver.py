@@ -3,7 +3,8 @@
 
 Usage:
   context_saver.py guard                 UserPromptSubmit hook (reads the hook JSON on stdin)
-  context_saver.py session-start         SessionStart hook for source "clear" (stdin as above)
+  context_saver.py session-start         SessionStart hook for source "clear" or "compact"
+  context_saver.py pre-compact           PreCompact hook: saves the talk, steers the summary
   context_saver.py save-handoff          store the handoff text from stdin for this project
   context_saver.py extract [SESSION]     essentials of a previous session, from its transcript
   context_saver.py extract --conversation [--detail=user|talk|full] [SESSION]
@@ -593,10 +594,44 @@ def handoff_dir(project_dir):
     return project_dir / "context-saver"
 
 
+def export_path(transcript, detail="talk"):
+    return handoff_dir(transcript.parent) / f"conversation-{transcript.stem}-{detail}.md"
+
+
+def cmd_pre_compact():
+    """Save the talk before compaction throws detail away. Claude Code uses this
+    hook's stdout as instructions for the summary, so print exactly those."""
+    data = read_hook_input()
+    path = Path(data.get("transcript_path") or "")
+    if not path.is_file():
+        return 0
+    text = build_conversation(path, "talk")
+    target = export_path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(text, encoding="utf-8")
+    print(
+        "Keep the user's decisions, corrections and rejections in their own words, and name "
+        "the subagents and workers still running. End the summary with this line, unchanged: "
+        f"[context-saver] The conversation before this compaction is saved at {target} "
+        f"(~{len(text) // 3500}k tokens). For a detail this summary lacks, give that file to a "
+        "Haiku subagent with a specific question; do not read it yourself."
+    )
+    return 0
+
+
 def cmd_session_start():
     data = read_hook_input()
     own = Path(data.get("transcript_path") or "")
     own_session = data.get("session_id") or own.stem
+    if data.get("source") == "compact":
+        saved = export_path(own) if own.name else None
+        if saved and saved.is_file():
+            print(json.dumps({"hookSpecificOutput": {
+                "hookEventName": "SessionStart", "additionalContext": (
+                    f"[context-saver] The conversation before the compaction is saved at {saved}. "
+                    "For a detail the summary lacks, give that file to a Haiku subagent with a "
+                    "specific question; do not read it yourself.")}}))
+        return 0
     project_dir = own.parent if own.name else project_dir_for(data.get("cwd") or os.getcwd())
     previous = session_before_clear(own_session)
     ambiguous = []
@@ -805,7 +840,7 @@ def cmd_extract(arg, conversation=False, detail="talk"):
 
     if conversation:
         text = build_conversation(path, detail)
-        target = handoff_dir(path.parent) / f"conversation-{path.stem}-{detail}.md"
+        target = export_path(path, detail)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(text, encoding="utf-8")
         print(f"{target}\n~{len(text) // 3500}k tokens")
@@ -1281,6 +1316,8 @@ def main(argv):
             return cmd_guard()
         if cmd == "session-start":
             return cmd_session_start()
+        if cmd == "pre-compact":
+            return cmd_pre_compact()
     except Exception as exc:  # a hook must never break the user's prompt
         print(f"context-saver {cmd}: {exc}", file=sys.stderr)
         return 0

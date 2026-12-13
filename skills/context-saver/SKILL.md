@@ -41,6 +41,13 @@ Run the scripts with `python3 <skill>/scripts/context_saver.py <command>`.
   edited). `/clear` is a built-in command, so the expensive old context is never
   sent again. Set `CONTEXT_SAVER_AUTO=0` to get only a pointer instead.
 
+- **Before compaction (manual, automatic or idle), the talk is saved.** The
+  hook writes the conversation at the `talk` level next to the handoffs and asks
+  the summary to keep the user's decisions in their own words and to end with
+  the file's path. After compaction you are told the path again. For a detail
+  the summary lost, give that file to a Haiku subagent with a specific question;
+  do not read it yourself.
+
 `context_saver.py status` prints what the hooks see for this session, as JSON.
 
 ## `/context-saver check`: is now a good point to hand off?

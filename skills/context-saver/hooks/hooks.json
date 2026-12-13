@@ -1,5 +1,5 @@
 {
-  "description": "context-saver: warn once before an expired cache re-writes a large context; judge cheap moments to hand off; load the handoff after /clear.",
+  "description": "context-saver: warn once before an expired cache re-writes a large context; judge cheap moments to hand off; load the handoff after /clear; save the talk before compaction.",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -12,9 +12,20 @@
         ]
       }
     ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/scripts/context_saver.py\" pre-compact",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
     "SessionStart": [
       {
-        "matcher": "clear",
+        "matcher": "clear|compact",
         "hooks": [
           {
             "type": "command",
