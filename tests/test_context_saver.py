@@ -75,14 +75,16 @@ def test_guard_blocks_once_after_cache_expiry_then_lets_through(env):
     first = hook(env, "guard", "s1", path)
     assert first["decision"] == "block"
     assert "400k" in first["reason"] and "/clear" in first["reason"]
-    assert hook(env, "guard", "s1", path) is None or "decision" not in hook(env, "guard", "s1", path)
+    second = hook(env, "guard", "s1", path)
+    assert second is None or "decision" not in second
 
 
 def test_guard_ignores_small_or_warm_sessions(env):
     small = write_transcript(env, "s2", [assistant(120, 20_000)])
     assert hook(env, "guard", "s2", small) is None
     warm = write_transcript(env, "s3", [assistant(5, 400_000)])
-    assert hook(env, "guard", "s3", warm) is None
+    out = hook(env, "guard", "s3", warm)
+    assert out is None or "decision" not in out  # a warm cache may get a nudge, never a block
 
 
 def test_nudge_names_running_major_subagent_and_command(env):
@@ -98,9 +100,26 @@ def test_nudge_names_running_major_subagent_and_command(env):
 
 
 def test_no_nudge_while_a_reset_would_not_pay_off(env):
-    env["env"]["CONTEXT_SAVER_SUGGEST_PCT"] = "1"
-    path = write_transcript(env, "s9", [assistant(1, 60_000)])
+    # 120k: a reset would take ~22 turns to pay off, past the default 20
+    path = write_transcript(env, "s9", [assistant(1, 120_000)])
     assert hook(env, "guard", "s9", path) is None
+
+
+def test_extract_keeps_final_reply_whole_and_points_at_subagent_logs(env):
+    launch = assistant(30, 300_000, [{"type": "tool_use", "id": "toolu_C3", "name": "Agent",
+                                      "input": {"description": "deep port", "model": "opus"}}])
+    launched = {"type": "user", "timestamp": ts(30), "message": {"role": "user", "content": [
+        {"type": "tool_result", "tool_use_id": "toolu_C3",
+         "content": "Async agent launched successfully. agentId: ghi789"}]}}
+    final = "x" * 2000 + " Should I commit and install it?"
+    old = write_transcript(env, "old", [launch, launched,
+                                        assistant(1, 300_000, [{"type": "text", "text": final}])])
+    log = env["dir"] / "old" / "subagents" / "agent-ghi789.jsonl"
+    log.parent.mkdir(parents=True)
+    log.write_text("{}\n")
+    out = run(env, "extract", str(old))
+    assert out.returncode == 0, out.stderr
+    assert "Should I commit and install it?" in out.stdout and str(log) in out.stdout
 
 
 def test_finished_subagent_is_not_running(env):

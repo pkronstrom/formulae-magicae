@@ -24,7 +24,7 @@ The guard does two things, both from the transcript alone:
 Settings (environment):
   CONTEXT_SAVER_CACHE_MINUTES   cache lifetime to assume            default 55
   CONTEXT_SAVER_GUARD_TOKENS    smallest context worth guarding     default 100000
-  CONTEXT_SAVER_SUGGEST_PCT     share of the window that starts nudging  default 60
+  CONTEXT_SAVER_MAX_PAYOFF_TURNS  nudge once a reset pays off within this many turns  default 20
   CONTEXT_SAVER_CONTEXT_WINDOW  window size in tokens               default: inferred
   CONTEXT_SAVER_NUDGE_MINUTES   least time between nudges           default 20
   CONTEXT_SAVER_STATE_DIR       where the guard keeps its state     default ~/.cache/context-saver
@@ -77,13 +77,12 @@ def _setting(name, default):
 
 CACHE_MINUTES = _setting("CACHE_MINUTES", 55)
 GUARD_TOKENS = _setting("GUARD_TOKENS", 100_000)
-SUGGEST_PCT = _setting("SUGGEST_PCT", 60)
 NUDGE_MINUTES = _setting("NUDGE_MINUTES", 20)
 FRESH_TOKENS = _setting("FRESH_TOKENS", 40_000)    # F: a primed session's first context
 RELEARN_TOKENS = _setting("RELEARN_TOKENS", 50_000)  # R: what a fresh start re-reads
 WRITE_PRICE = _setting("WRITE_PRICE", 2.0)   # cache write vs plain input (1h cache; 5 min: 1.25)
 READ_PRICE = _setting("READ_PRICE", 0.1)     # cache read vs plain input
-MAX_PAYOFF_TURNS = _setting("MAX_PAYOFF_TURNS", 30)  # no nudge when a reset pays off later
+MAX_PAYOFF_TURNS = _setting("MAX_PAYOFF_TURNS", 20)  # nudge once a reset pays off this soon
 FIRST_SCAN_BYTES = 40_000_000  # first look at a huge transcript reads only its tail
 MAJOR_MINUTES = 10  # a non-cheap subagent running longer than this is "major"
 CHEAP_FLIP_MINUTES = 5  # least time between nudges even when the moment turns cheap
@@ -538,7 +537,7 @@ def cmd_guard():
                     "Send your message again to continue here anyway."
                 ),
             }
-    if out is None and state["ctx"] >= window_size(state) * SUGGEST_PCT / 100:
+    if out is None and state["ctx"] >= GUARD_TOKENS:
         nudged = parse_ts(state["nudged_at"])
         due = nudged is None or (now() - nudged).total_seconds() / 60 >= NUDGE_MINUTES
         verdict, text = nudge_text(state, data.get("cwd") or os.getcwd())
@@ -614,7 +613,7 @@ def cmd_session_start():
                 f"({previous.stem[:8]}, {state['ctx'] // 1000}k tokens, no handoff). Before new "
                 "work, check the live state it points at (git status, named workers). If the "
                 "user's first message starts something unrelated, set this aside.\n\n"
-                + build_extract(previous, state)[:12_000]
+                + build_extract(previous, state)[:16_000]
             )
     print(json.dumps({"hookSpecificOutput": {
         "hookEventName": "SessionStart", "additionalContext": context}}))
@@ -694,7 +693,7 @@ def build_extract(path, state=None):
     if state is None:
         state = blank_state()
         scan(path, state)
-    users, replies, edits = [], [], []
+    users, replies, edits, cwd = [], [], [], None
     size = path.stat().st_size
     with path.open("rb") as fh:
         fh.seek(max(0, size - FIRST_SCAN_BYTES))
@@ -705,6 +704,7 @@ def build_extract(path, state=None):
                 rec = json.loads(raw)
             except json.JSONDecodeError:
                 continue
+            cwd = rec.get("cwd") or cwd
             text = _genuine_user_text(rec)
             if text:
                 users.append((rec.get("timestamp", "")[:16], text))
@@ -730,11 +730,36 @@ def build_extract(path, state=None):
     major, cheap = running_agents(state)
     if major or cheap:
         out.append("## Subagents launched and not reported (may have been stopped by /clear)")
-        out += [f"- {a}" for a in major + cheap] + [""]
+        out += [f"- {a}" for a in major + cheap]
+        logs = [path.parent / path.stem / "subagents" / f"agent-{aid}.jsonl"
+                for aid, tid in state.get("agent_ids", {}).items() if tid in state["agents"]]
+        logs = [log for log in logs if log.is_file()]
+        if logs:
+            out.append("Their logs hold the work done so far; read the tail before redoing it:")
+            out += [f"- {log}" for log in logs]
+        out.append("")
+    phases = work_phase(state, cwd) if cwd else {}
+    if phases:
+        out.append("## Work state now")
+        for repo, p in phases.items():
+            try:
+                branch = git(repo, "branch", "--show-current", timeout=3).strip() or "detached"
+            except (subprocess.TimeoutExpired, OSError):
+                branch = "unknown"
+            if p and p != "unknown":
+                out.append(f"- {repo}: branch {branch}, {p[0]} uncommitted files, "
+                           f"last commit {fmt_minutes(p[1])} ago")
+            else:
+                out.append(f"- {repo}: branch {branch}")
+        out.append("")
     out.append("## The user's last messages")
     out += [f"- [{ts}] {t[:400]}" for ts, t in users[-12:]] + [""]
-    out.append("## The agent's last replies")
-    out += [r[:1200] + "\n" for r in replies[-4:]]
+    out.append("## The agent's last replies (the final one in full: it usually holds the open question)")
+    out += [r[:600] + ("…" if len(r) > 600 else "") + "\n" for r in replies[-4:-1]]
+    if replies:
+        last = replies[-1]
+        out.append(last if len(last) <= 4000 else last[:1200] + "\n…\n" + last[-2800:])
+        out.append("")
     if edits:
         recent = list(dict.fromkeys(reversed(edits)))[:20]
         out += ["## Files edited most recently"] + [f"- {p}" for p in recent]
