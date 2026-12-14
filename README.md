@@ -64,7 +64,14 @@ The agent-command suite is also included:
 
 `/rev 1`, `/rev 2`, `/rev 3`, `/rev x`, `/rev xflash`, `/rev xhigh`, and `/rev xultra` work from an independent Rev install. The complete Claude/Hawk package also includes compatibility command aliases `/rev1`–`/rev3`, `/revx*`, and `/review-work`. In Codex, invoke the skill as `$rev <mode>`.
 
-The complete Claude/Hawk package also includes `/neuralyzer-forget`, an alias for `/neuralyzer forget`.
+The complete Claude/Hawk package also includes `/neuralyzer-forget`, an alias for `/neuralyzer forget`, and these commands:
+
+| Command | Purpose |
+| --- | --- |
+| `/commit` | Write a concise conventional commit message for the staged changes. |
+| `/whats-next` | Where the work stands: the unfinished thing in front of you first, the plan second, verified against the repo. |
+| `/antigravity`, `/agy` | Run Google models through the Antigravity CLI (`agy`). |
+| `/agent-team-openspec` | Start an agent team on one OpenSpec change. |
 
 ## Quick install
 
@@ -83,7 +90,7 @@ The skill appears in Codex in the next turn.
 Ask the built-in skill installer:
 
 ```text
-$skill-installer Install all of these skills from pkronstrom/formulae-magicae: skills/bento-slides, skills/portal, skills/mcp-vault, skills/pr-voice-review, skills/pr-voice-review-single-file, skills/singlefile, skills/share, skills/prototype-singlefile, skills/session-retro, skills/context-saver, skills/harness-security-audit, skills/neuralyzer, skills/skill-retro, skills/skill-vault, skills/spec-flow, skills/summon, skills/transcribe-media, skills/tts, skills/visualize, skills/term-viz, skills/think, skills/reflect, skills/wire-trigger, skills/work, skills/task-tracker, skills/backlog, skills/coordinate, skills/cad-studio, skills/cad-construction-pdf, skills/gadgetforge, skills/gadgetforge-firmware, skills/codex, skills/claude, skills/pr, and skills/rev.
+$skill-installer Install all of these skills from pkronstrom/formulae-magicae: skills/bento-slides, skills/portal, skills/mcp-vault, skills/pr-voice-review, skills/pr-voice-review-single-file, skills/singlefile, skills/share, skills/prototype-singlefile, skills/session-retro, skills/context-saver, skills/harness-security-audit, skills/neuralyzer, skills/skill-retro, skills/skill-vault, skills/spec-flow, skills/summon, skills/transcribe-media, skills/tts, skills/visualize, skills/term-viz, skills/think, skills/reflect, skills/wire-trigger, skills/work, skills/task-tracker, skills/backlog, skills/coordinate, skills/cad-studio, skills/cad-construction-pdf, skills/gadgetforge, skills/gadgetforge-firmware, skills/grill-singlefile, skills/grill-docs-singlefile, skills/bell, skills/claudemd-bootstrap, skills/agent-team, skills/agent-team-openspec, skills/codex, skills/claude, skills/pr, and skills/rev.
 ```
 
 Installed Codex skills appear in the next turn.

@@ -1,5 +1,5 @@
 name: formulae-magicae
-version: "1.0.0"
+version: "1.1.0"
 description: "Ars Automata: a portable collection of practical skills for software agents."
 author: pkronstrom
 license: MIT
@@ -76,6 +76,18 @@ contents:
       name: rev
     - path: skills/share/
       name: share
+    - path: skills/grill-singlefile/
+      name: grill-singlefile
+    - path: skills/grill-docs-singlefile/
+      name: grill-docs-singlefile
+    - path: skills/bell/
+      name: bell
+    - path: skills/claudemd-bootstrap/
+      name: claudemd-bootstrap
+    - path: skills/agent-team/
+      name: agent-team
+    - path: skills/agent-team-openspec/
+      name: agent-team-openspec
   commands:
     - path: commands/rev1.md
       name: rev1
@@ -95,6 +107,16 @@ contents:
       name: review-work
     - path: commands/neuralyzer-forget.md
       name: neuralyzer-forget
+    - path: commands/agent-team-openspec.md
+      name: agent-team-openspec
+    - path: commands/antigravity.md
+      name: antigravity
+    - path: commands/agy.md
+      name: agy
+    - path: commands/commit.md
+      name: commit
+    - path: commands/whats-next.md
+      name: whats-next
 tags: [agent-skills, automation, developer-tools]
 compatibility:
   tools: [claude, codex, gemini, opencode]

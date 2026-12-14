@@ -44,8 +44,14 @@ EXPECTED_SKILLS = {
     "cad-construction-pdf",
     "gadgetforge",
     "gadgetforge-firmware",
+    "grill-singlefile",
+    "grill-docs-singlefile",
+    "bell",
+    "claudemd-bootstrap",
+    "agent-team",
+    "agent-team-openspec",
 }
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 SKILLS_WITH_BUNDLED_THIRD_PARTY_ASSETS = {
     "bento-slides",
     "portal",
@@ -212,7 +218,7 @@ def test_readme_quick_install_documents_every_supported_install_path():
         "skills/mcp-vault, skills/pr-voice-review, skills/pr-voice-review-single-file, "
         "skills/singlefile, skills/share, skills/prototype-singlefile, skills/session-retro, skills/context-saver, skills/harness-security-audit, skills/neuralyzer, skills/skill-retro, skills/skill-vault, skills/spec-flow, "
         "skills/summon, skills/transcribe-media, skills/tts, "
-        "skills/visualize, skills/term-viz, skills/think, skills/reflect, skills/wire-trigger, skills/work, skills/task-tracker, skills/backlog, skills/coordinate, skills/cad-studio, skills/cad-construction-pdf, skills/gadgetforge, skills/gadgetforge-firmware, skills/codex, skills/claude, skills/pr, and skills/rev."
+        "skills/visualize, skills/term-viz, skills/think, skills/reflect, skills/wire-trigger, skills/work, skills/task-tracker, skills/backlog, skills/coordinate, skills/cad-studio, skills/cad-construction-pdf, skills/gadgetforge, skills/gadgetforge-firmware, skills/grill-singlefile, skills/grill-docs-singlefile, skills/bell, skills/claudemd-bootstrap, skills/agent-team, skills/agent-team-openspec, skills/codex, skills/claude, skills/pr, and skills/rev."
     ]
     assert fenced_commands(h3_sections["### Claude Code"]) == [
         "/plugin marketplace add pkronstrom/formulae-magicae\n"

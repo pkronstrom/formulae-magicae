@@ -76,7 +76,7 @@ listing budget is about 1% of context and drops the least-used descriptions firs
 Codex: `agents/openai.yaml` → `policy.allow_implicit_invocation`.
 
 **Listing pressure.** The current listing already overflows (`agent-team`,
-`obsidian` and `reaktor-bezala` show names only). New skills are least used, so
+`obsidian` and a work-only skill show names only). New skills are least used, so
 think and reflect lose their descriptions first. Mitigation: one pointer line in
 the global `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`, which are always loaded
 (pending Peter's yes):
@@ -267,7 +267,7 @@ previous: "[[2026-12-08 Debrief - Mentoring group 1]]"   # debrief in a series
   `check-on` on or before today, then asks about decided ones with `check-when`.
 - Skip files matching `*.conflict-*` everywhere.
 
-Vault access is direct file I/O on the Mac. The aarni `obsidian` MCP server is a
+Vault access is direct file I/O on the Mac. A home-server `obsidian` MCP server is a
 later option for phone or app use.
 
 ## Diagrams

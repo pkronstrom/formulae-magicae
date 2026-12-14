@@ -1,7 +1,7 @@
 {
   "name": "formulae-magicae",
   "description": "Ars Automata: a portable collection of practical skills for software agents.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": {
     "name": "Peter Kronstrom",
     "url": "https://github.com/pkronstrom"

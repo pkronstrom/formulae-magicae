@@ -10,200 +10,200 @@
       "name": "formulae-magicae",
       "source": "./",
       "description": "The complete Formulae Magicae skill collection.",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "category": "development"
     },
     {
       "name": "summon",
       "source": "./skills/summon",
       "description": "Send files, folders, or text through an encrypted croc transfer.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "portal",
       "source": "./skills/portal",
       "description": "Open an encrypted agent-to-agent chat over ntfy or a local channel.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "bento-slides",
       "source": "./skills/bento-slides",
       "description": "Build editable presentations as self-contained Bento HTML files.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "singlefile",
       "source": "./skills/singlefile",
       "description": "Build shareable apps and prototypes as one self-contained HTML file.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "prototype-singlefile",
       "source": "./skills/prototype-singlefile",
       "description": "Explore UI screens on a portable pan-and-zoom canvas with draggable frames, comments, and drawing.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "visualize",
       "source": "./skills/visualize",
       "description": "Render plans and system models as annotatable self-contained HTML.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "term-viz",
       "source": "./skills/term-viz",
       "description": "Draw diagrams as text in the terminal reply: architecture, dependencies, UML, sequence, state, flow, gantt, bars.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "think",
       "source": "./skills/think",
       "description": "Pick and apply one of 27 thinking methods to a problem; offers before it runs.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "reflect",
       "source": "./skills/reflect",
       "description": "Journal, debrief, log decisions and run weekly reviews into an Obsidian vault.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "transcribe-media",
       "source": "./skills/transcribe-media",
       "description": "Turn video or audio into transcripts, key frames, and contact sheets.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "tts",
       "source": "./skills/tts",
       "description": "Speak text aloud with a local neural or configured speech engine.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "pr-voice-review",
       "source": "./skills/pr-voice-review",
       "description": "Walk through a GitHub pull request aloud while the browser follows.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "pr-voice-review-single-file",
       "source": "./skills/pr-voice-review-single-file",
       "description": "Build a narrated offline PR walkthrough as one HTML file.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "spec-flow",
       "source": "./skills/spec-flow",
       "description": "Run a discovery-first, spec-driven workflow around OpenSpec changes.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "wire-trigger",
       "source": "./skills/wire-trigger",
       "description": "Defer one agent action until an opaque external signal arrives.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "skill-vault",
       "source": "./skills/skill-vault",
       "description": "Catalog downloaded-but-inactive skills in a personal skill vault, grouped by category.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "mcp-vault",
       "source": "./skills/mcp-vault",
       "description": "Vault of MCP servers kept out of the active tool namespace until needed.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "skill-retro",
       "source": "./skills/skill-retro",
       "description": "Mine the sessions where a skill was used and apply approved fixes.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "session-retro",
       "source": "./skills/session-retro",
       "description": "Retro the session that just finished and fix the instructions that cost time.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "context-saver",
       "source": "./skills/context-saver",
       "description": "Keep long, subagent-heavy sessions cheap: warn before an expired cache re-writes a large context, hand off at cheap moments, and prime a fresh session from the old log.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "harness-security-audit",
       "source": "./skills/harness-security-audit",
       "description": "Audit the live Claude Code and Codex setup with a pinned AgentShield scan and triage what matters.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "neuralyzer",
       "source": "./skills/neuralyzer",
       "description": "List what your agents remember, or make them forget one thing everywhere: memory, docs and transcripts.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "work",
       "source": "./skills/work",
       "description": "/work <task>: interactive design with the strongest model, then an autonomous plan → review → implement → review pipeline with cheaper workers and fresh-context reviewers.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "task-tracker",
       "source": "./skills/task-tracker",
       "description": "Find the task system a repo uses, or help choose one by the size of the work, and write phased work as a chain in it.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "backlog",
       "source": "./skills/backlog",
       "description": "Keep a small task backlog as Markdown files in the repo's backlog/ folder, committed with the code.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "coordinate",
       "source": "./skills/coordinate",
       "description": "/coordinate codex|claude: pair this live session with a live Codex or Claude Code session in another tmux pane and coordinate directly through a tiny bridge.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "cad-studio",
       "source": "./skills/cad-studio",
       "description": "Router for cad-studio work: infers fidelity, picks the smallest set of existing CAD/scene/fabrication skills, and keeps project artifacts reusable across sessions.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "cad-construction-pdf",
       "source": "./skills/cad-construction-pdf",
       "description": "Construction-ready booklet PDF for small timber builds: staged CAD iteration with gates, then renders, projections, joint details with fasteners, cut list, priced parts and IKEA-style build phases.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "codex",
       "source": "./skills/codex",
       "description": "Leverage OpenAI GPT models for autonomous code implementation via Codex CLI. Use when the user asks to invoke/call/run Codex, use codex CLI or codex exec, mention GPT models for implementation, or delegate coding tasks to Codex. Default model is gpt-6.1-sol at medium effort.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "claude",
       "source": "./skills/claude",
       "description": "Leverage Anthropic Claude models for autonomous code implementation via Claude Code CLI. Use when the user asks to invoke/call/run Claude Code, use claude CLI, mention Claude models for implementation, or delegate coding tasks to Claude.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "pr",
       "source": "./skills/pr",
       "description": "Create, monitor, and babysit pull requests — CI checks, reviews, and auto-fixes",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "rev",
       "source": "./skills/rev",
       "description": "Review code changes, plans, or documents with isolated reviewers. Use for /rev, /rev1, /rev2, /rev3, /revx, /revxflash, /revxhigh, /revxultra, or a requested multi-model review.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "share",
@@ -215,13 +215,49 @@
       "name": "gadgetforge",
       "source": "./skills/gadgetforge",
       "description": "Design a physical electronic gadget with an agent, from product brief through parts, schematic, PCB, enclosure, firmware handoff and manufacturing files.",
-      "version": "1.0.0"
+      "version": "1.1.0"
     },
     {
       "name": "gadgetforge-firmware",
       "source": "./skills/gadgetforge-firmware",
       "description": "Write, build and test device firmware in Docker from a Gadgetforge hardware handoff for one board revision.",
-      "version": "1.0.0"
+      "version": "1.1.0"
+    },
+    {
+      "name": "grill-singlefile",
+      "source": "./skills/grill-singlefile",
+      "description": "Grilling interview to exhaustion, packaged as one self-contained HTML file the user answers async.",
+      "version": "1.1.0"
+    },
+    {
+      "name": "grill-docs-singlefile",
+      "source": "./skills/grill-docs-singlefile",
+      "description": "Like grill-singlefile, but also writes a CONTEXT.md glossary and ADRs from the answers.",
+      "version": "1.1.0"
+    },
+    {
+      "name": "bell",
+      "source": "./skills/bell",
+      "description": "Toggle an end-of-work ping for the session, or ping on a custom watch condition; optional voice narration.",
+      "version": "1.1.0"
+    },
+    {
+      "name": "claudemd-bootstrap",
+      "source": "./skills/claudemd-bootstrap",
+      "description": "Drop Karpathy's behavioral-guidelines CLAUDE.md into a project or the global config. Never overwrites.",
+      "version": "1.1.0"
+    },
+    {
+      "name": "agent-team",
+      "source": "./skills/agent-team",
+      "description": "Lead an agent team (Opus lead, Sonnet implementers, a Sonnet reviewer) through one plan or OpenSpec change. Start with /agent-team start <plan>.",
+      "version": "1.1.0"
+    },
+    {
+      "name": "agent-team-openspec",
+      "source": "./skills/agent-team-openspec",
+      "description": "The agent team, specialised for one OpenSpec change. Started by /agent-team-openspec.",
+      "version": "1.1.0"
     }
   ]
 }
