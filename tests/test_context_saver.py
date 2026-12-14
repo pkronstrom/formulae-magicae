@@ -87,6 +87,16 @@ def test_guard_ignores_small_or_warm_sessions(env):
     assert out is None or "decision" not in out  # a warm cache may get a nudge, never a block
 
 
+def test_guard_stays_quiet_after_an_idle_compaction(env):
+    boundary = {"type": "system", "subtype": "compact_boundary", "timestamp": ts(70),
+                "compactMetadata": {"trigger": "auto", "preTokens": 400_000, "postTokens": 28_000}}
+    path = write_transcript(env, "s4", [user(130, "hi"), assistant(125, 400_000), boundary])
+    assert hook(env, "guard", "s4", path) is None
+    status = json.loads(run(env, "status", str(path)).stdout)
+    assert status["context"] == 28_000
+    assert status["last_compaction"]["before"] == 400_000
+
+
 def test_nudge_names_running_major_subagent_and_command(env):
     launch = assistant(30, 700_000, [{"type": "tool_use", "id": "toolu_A1", "name": "Agent",
                                       "input": {"description": "deep port", "model": "opus"}}])

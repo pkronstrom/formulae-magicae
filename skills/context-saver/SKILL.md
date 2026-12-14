@@ -46,7 +46,9 @@ Run the scripts with `python3 <skill>/scripts/context_saver.py <command>`.
   the summary to keep the user's decisions in their own words and to end with
   the file's path. After compaction you are told the path again. For a detail
   the summary lost, give that file to a Haiku subagent with a specific question;
-  do not read it yourself.
+  do not read it yourself. A compaction counts as a reset: the hooks take the
+  context size it left behind, so after an idle compaction the guard stays
+  quiet and there is no need to `/clear`.
 
 `context_saver.py status` prints what the hooks see for this session, as JSON.
 

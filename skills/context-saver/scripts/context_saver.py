@@ -160,6 +160,7 @@ def blank_state():
         "verdict": None,
         "edited": [],          # recent Edit/Write paths, newest last
         "compactions": 0,
+        "last_compaction": None,  # trigger, tokens before and after, time
         "model": "",           # main-thread model, for its cache-read price
         "cwd": None,           # the session's working directory, last seen
         "corrections": [],     # last 10 user prompts: 1 if it read as a correction
@@ -219,6 +220,14 @@ def _scan_line(raw, state):
         state["cwd"] = rec["cwd"]
     if rec.get("type") == "system" and rec.get("subtype") == "compact_boundary":
         state["compactions"] += 1
+        meta = rec.get("compactMetadata") or {}
+        state["last_compaction"] = {"trigger": meta.get("trigger"), "before": meta.get("preTokens"),
+                                    "after": meta.get("postTokens"), "at": rec.get("timestamp")}
+        if meta.get("postTokens"):
+            # the old context is gone; until the next call, the summary is the context.
+            # An idle compaction already did what /clear would, so the guard stays quiet.
+            state["ctx"] = meta["postTokens"]
+            state["last_ts"] = rec.get("timestamp") or state["last_ts"]
         return
     if rec.get("type") in ("attachment", "queue-operation"):
         # notifications that arrive mid-turn are queued, not sent as user messages
@@ -973,6 +982,7 @@ def cmd_status(arg=None):
     print(json.dumps({
         "session": current.stem, "context": state["ctx"], "window": window_size(state),
         "model": state["model"], "last_turn": state["last_ts"],
+        "last_compaction": state["last_compaction"],
         "reset_pays_off_after_turns": round(turns, 1) if turns is not None else None,
         "verdict": verdict,
         "major_agents": major, "cheap_agents": cheap, "work_phase": phase,
