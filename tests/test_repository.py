@@ -52,6 +52,8 @@ EXPECTED_SKILLS = {
     "agent-team-openspec",
 }
 VERSION = "1.1.0"
+# "claude" is reserved as a plugin name, so that skill's plugin is "ask-claude".
+PLUGIN_NAMES = {"claude": "ask-claude"}
 SKILLS_WITH_BUNDLED_THIRD_PARTY_ASSETS = {
     "bento-slides",
     "portal",
@@ -84,7 +86,7 @@ def test_claude_marketplace_has_complete_and_individual_plugins():
     plugins = marketplace["plugins"]
     names = [plugin["name"] for plugin in plugins]
     assert len(names) == len(set(names))
-    assert set(names) == EXPECTED_SKILLS | {"formulae-magicae"}
+    assert set(names) == {PLUGIN_NAMES.get(n, n) for n in EXPECTED_SKILLS} | {"formulae-magicae"}
 
     for plugin in plugins:
         assert plugin["version"] == ("0.1.0" if plugin["name"] == "share" else VERSION)

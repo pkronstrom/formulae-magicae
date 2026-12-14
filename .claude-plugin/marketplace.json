@@ -188,7 +188,7 @@
       "version": "1.1.0"
     },
     {
-      "name": "claude",
+      "name": "ask-claude",
       "source": "./skills/claude",
       "description": "Leverage Anthropic Claude models for autonomous code implementation via Claude Code CLI. Use when the user asks to invoke/call/run Claude Code, use claude CLI, mention Claude models for implementation, or delegate coding tasks to Claude.",
       "version": "1.1.0"

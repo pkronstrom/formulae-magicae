@@ -135,7 +135,8 @@ Use the complete-collection commands in [Quick install](#quick-install).
 
 Install one formula instead by replacing the plugin name in the one-formula example above.
 
-The available individual plugin names are the directory names in the table above.
+The available individual plugin names are the directory names in the tables above,
+except `claude`, whose plugin is `ask-claude` because Claude Code reserves that name.
 Individual entries use Claude Code's root-`SKILL.md` plugin layout and require
 Claude Code 2.1.142 or newer.
 
